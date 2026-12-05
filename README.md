@@ -1,3 +1,20 @@
+# trissh
+
+*Pronounced "Trish".* **trissh is OpenSSH portable plus one new key type, `tripod`:**
+three signatures (ECDSA P-384, ML-DSA-87 and SLH-DSA-SHA2-128f) over every message,
+resting on elliptic curves, lattices and hash functions. All three must verify, so a
+forgery has to break all three families at once.
+
+```sh
+ssh-keygen -t tripod          # ~/.ssh/id_tripod
+```
+
+**Read [TRISSH.md](TRISSH.md)** for the construction, wire format, test results and
+caveats. Experimental and unaudited. Everything below this section is upstream
+OpenSSH's own README, unchanged.
+
+---
+
 # Portable OpenSSH
 
 [![C/C++ CI](../../actions/workflows/c-cpp.yml/badge.svg)](../../actions/workflows/c-cpp.yml)
