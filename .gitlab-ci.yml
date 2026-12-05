@@ -1,0 +1,14 @@
+# trissh CI on the fleet GitLab. GitLab root/trissh is the source of truth (fleet Law 0).
+# GitHub paracoding-ai/trissh is publish-only and is updated only by publish:github below.
+stages: [publish]
+
+variables:
+  GIT_DEPTH: "50"
+
+publish:github:
+  stage: publish
+  tags: [vmcp]
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "trissh"'
+  script:
+    - .gitlab/publish-github.sh "$CI_COMMIT_BRANCH" "$CI_COMMIT_SHA"
