@@ -40,11 +40,14 @@ deploy:vmcp:
   script:
     - sudo /usr/local/sbin/vmcp-trissh-apply.sh install "$CI_PROJECT_DIR/trissh-$CI_COMMIT_SHA.tar.gz" "$CI_COMMIT_SHA"
 
+# Manual since 2026-12-05 (Scott): nothing reaches GitHub until he has reviewed the test
+# report and approved. Press play on this job (or POST .../jobs/:id/play) to publish.
 publish:github:
   stage: publish
   tags: [vmcp]
   needs: ["build:test"]
   rules:
     - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "trissh"'
+      when: manual
   script:
     - .gitlab/publish-github.sh "$CI_COMMIT_BRANCH" "$CI_COMMIT_SHA"
