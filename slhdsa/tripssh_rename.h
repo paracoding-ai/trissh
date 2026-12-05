@@ -1,0 +1,58 @@
+/* Generated: prefix every external slhdsa-c symbol so the vendored
+ * library cannot collide with libcrux, OpenSSL or libc symbols. */
+#ifndef TRIPSSH_SLHDSA_RENAME_H
+#define TRIPSSH_SLHDSA_RENAME_H
+#define keccak_f1600 tripssh_keccak_f1600
+#define keccak_f1600_extract_bytes tripssh_keccak_f1600_extract_bytes
+#define keccak_f1600_xor_bytes tripssh_keccak_f1600_xor_bytes
+#define sha2_224 tripssh_sha2_224
+#define sha2_224_init tripssh_sha2_224_init
+#define sha2_256 tripssh_sha2_256
+#define sha2_256_compress tripssh_sha2_256_compress
+#define sha2_256_copy tripssh_sha2_256_copy
+#define sha2_256_final_len tripssh_sha2_256_final_len
+#define sha2_256_final_pad tripssh_sha2_256_final_pad
+#define sha2_256_init tripssh_sha2_256_init
+#define sha2_256_update tripssh_sha2_256_update
+#define sha2_384 tripssh_sha2_384
+#define sha2_384_init tripssh_sha2_384_init
+#define sha2_512 tripssh_sha2_512
+#define sha2_512_224 tripssh_sha2_512_224
+#define sha2_512_224_init tripssh_sha2_512_224_init
+#define sha2_512_256 tripssh_sha2_512_256
+#define sha2_512_256_init tripssh_sha2_512_256_init
+#define sha2_512_compress tripssh_sha2_512_compress
+#define sha2_512_copy tripssh_sha2_512_copy
+#define sha2_512_final_len tripssh_sha2_512_final_len
+#define sha2_512_final_pad tripssh_sha2_512_final_pad
+#define sha2_512_init tripssh_sha2_512_init
+#define sha2_512_update tripssh_sha2_512_update
+#define sha3 tripssh_sha3
+#define sha3_final tripssh_sha3_final
+#define sha3_init tripssh_sha3_init
+#define sha3_update tripssh_sha3_update
+#define shake tripssh_shake
+#define shake_out tripssh_shake_out
+#define slh_alg_id tripssh_slh_alg_id
+#define slh_dsa_sha2_128f tripssh_slh_dsa_sha2_128f
+#define slh_dsa_sha2_128s tripssh_slh_dsa_sha2_128s
+#define slh_dsa_sha2_192f tripssh_slh_dsa_sha2_192f
+#define slh_dsa_sha2_192s tripssh_slh_dsa_sha2_192s
+#define slh_dsa_sha2_256f tripssh_slh_dsa_sha2_256f
+#define slh_dsa_sha2_256s tripssh_slh_dsa_sha2_256s
+#define slh_dsa_shake_128f tripssh_slh_dsa_shake_128f
+#define slh_dsa_shake_128s tripssh_slh_dsa_shake_128s
+#define slh_dsa_shake_192f tripssh_slh_dsa_shake_192f
+#define slh_dsa_shake_192s tripssh_slh_dsa_shake_192s
+#define slh_dsa_shake_256f tripssh_slh_dsa_shake_256f
+#define slh_dsa_shake_256s tripssh_slh_dsa_shake_256s
+#define slh_keygen tripssh_slh_keygen
+#define slh_keygen_internal tripssh_slh_keygen_internal
+#define slh_pk_sz tripssh_slh_pk_sz
+#define slh_sig_sz tripssh_slh_sig_sz
+#define slh_sign tripssh_slh_sign
+#define slh_sign_internal tripssh_slh_sign_internal
+#define slh_sk_sz tripssh_slh_sk_sz
+#define slh_verify tripssh_slh_verify
+#define slh_verify_internal tripssh_slh_verify_internal
+#endif

@@ -41,6 +41,7 @@
 #define _PATH_HOST_ED25519_KEY_FILE	SSHDIR "/ssh_host_ed25519_key"
 #define _PATH_HOST_MLDSA44_ED25519_KEY_FILE SSHDIR "/ssh_host_mldsa44_ed25519_key"
 #define _PATH_HOST_MLDSA87_P384_KEY_FILE SSHDIR "/ssh_host_mldsa87_p384_key"
+#define _PATH_HOST_TRIPOD_KEY_FILE	SSHDIR "/ssh_host_tripod_key"
 #define _PATH_DH_MODULI			SSHDIR "/moduli"
 
 #ifndef _PATH_SSH_PROGRAM
@@ -97,6 +98,7 @@
 #define _PATH_SSH_CLIENT_ID_ED25519_SK	_PATH_SSH_USER_DIR "/id_ed25519_sk"
 #define _PATH_SSH_CLIENT_ID_MLDSA44_ED25519 _PATH_SSH_USER_DIR "/id_mldsa44_ed25519"
 #define _PATH_SSH_CLIENT_ID_MLDSA87_P384 _PATH_SSH_USER_DIR "/id_mldsa87_p384"
+#define _PATH_SSH_CLIENT_ID_TRIPOD	_PATH_SSH_USER_DIR "/id_tripod"
 
 /*
  * Configuration file in user's home directory.  This file need not be

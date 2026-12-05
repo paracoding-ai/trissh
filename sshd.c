@@ -1735,6 +1735,7 @@ main(int ac, char **av)
 		case KEY_ED25519:
 		case KEY_MLDSA44_ED25519:
 		case KEY_MLDSA87_P384:
+		case KEY_TRIPOD:
 		case KEY_ECDSA_SK:
 		case KEY_ED25519_SK:
 			if (have_agent || key != NULL)

@@ -65,6 +65,8 @@ enum sshkey_types {
 	KEY_MLDSA44_ED25519_CERT,
 	KEY_MLDSA87_P384,
 	KEY_MLDSA87_P384_CERT,
+	KEY_TRIPOD,
+	KEY_TRIPOD_CERT,
 	KEY_UNSPEC
 };
 
@@ -128,6 +130,9 @@ struct sshkey {
 	/* KEY_MLDSA87_P384 */
 	u_char	*mldsa87_sk;
 	u_char	*mldsa87_pk;
+	/* KEY_TRIPOD (also uses mldsa87_* and pkey) */
+	u_char	*tripod_slh_sk;
+	u_char	*tripod_slh_pk;
 	/* KEY_ECDSA_SK and KEY_ED25519_SK */
 	char	*sk_application;
 	uint8_t	sk_flags;

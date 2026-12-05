@@ -41,6 +41,8 @@
 	"diffie-hellman-group14-sha256"
 
 #define	KEX_DEFAULT_PK_ALG	\
+	"ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai," \
+	"ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai," \
 	"ssh-mldsa44-ed25519-cert," \
 	"ecdsa-sha2-nistp384-cert-v01@openssh.com," \
 	"ssh-ed25519-cert-v01@openssh.com," \
@@ -85,6 +87,7 @@
 
 /* Not a KEX value, but here so all the algorithm defaults are together */
 #define	SSH_ALLOWED_CA_SIGALGS	\
+	"ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai," \
 	"ssh-ed25519," \
 	"ecdsa-sha2-nistp256," \
 	"ecdsa-sha2-nistp384," \

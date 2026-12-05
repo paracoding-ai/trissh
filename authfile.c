@@ -329,6 +329,7 @@ sshkey_load_private_cert(int type, const char *filename, const char *passphrase,
 	case KEY_ED25519:
 	case KEY_MLDSA44_ED25519:
 	case KEY_MLDSA87_P384:
+	case KEY_TRIPOD:
 	case KEY_UNSPEC:
 		break;
 	default:
