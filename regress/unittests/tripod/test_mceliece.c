@@ -9,7 +9,7 @@
  * this test pins the same code to a digest produced with a small
  * deterministic generator instead. Unmodified PQClean sources, built with
  * PQClean's own SHAKE, produce the same digest. If the McEliece code ever
- * changes behaviour, this digest changes.
+ * changes behavior, this digest changes.
  *
  * Build and run from the top of a configured tree (regress/trissh-tests.sh
  * does this):

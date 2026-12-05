@@ -35,7 +35,7 @@ static crypto_uint64 uint64_is_zero_declassify(uint64_t t) {
 /*
  * trissh change to the PQClean source: dst[c] ^= src[c] & mask over one
  * matrix row, eight bytes at a time. The original loops did this a byte at a
- * time and were only fast when the compiler vectorised them, which GCC does
+ * time and were only fast when the compiler vectorized them, which GCC does
  * not do at -O2. The result is identical for any mask byte, and the work done
  * does not depend on the data, exactly as before. Checked by the NIST
  * known-answer test.

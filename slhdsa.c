@@ -1,7 +1,7 @@
 /*
  * Vendored SLH-DSA (FIPS 205) from the slhdsa-c project
  * (https://github.com/pq-code-package/slhdsa-c), Apache-2.0 OR ISC OR MIT,
- * used here under the ISC licence. Upstream commit: slhdsa/UPSTREAM-COMMIT.
+ * used here under the ISC license. Upstream commit: slhdsa/UPSTREAM-COMMIT.
  *
  * Built as a single translation unit with every external symbol renamed by
  * slhdsa/tripssh_rename.h, in the same spirit as OpenSSH's libcrux import.

@@ -73,7 +73,7 @@ Prefix = "CompositeAlgorithmSignatures2025"
 Label  = "TRIPSIG-MLDSA87-SLHDSA-SHA2-128F-ECDSA-P384-SHA512"
 M'     = Prefix || Label || 0x00 || SHA-512(M)          (SSH context is empty)
 
-sig1 = ML-DSA-87.Sign(sk1, M', ctx = Label)              hedged (randomised)
+sig1 = ML-DSA-87.Sign(sk1, M', ctx = Label)              hedged (randomized)
 sig2 = SLH-DSA-SHA2-128f.Sign(sk2, M', ctx = Label)      hedged, fresh 16-byte addrnd
 sig3 = ECDSA-P384.Sign(sk3, M') with SHA-384
 ```
@@ -179,7 +179,7 @@ from PQClean:
   retry. The plain variant usually has to retry, often several times.
 - **Gaussian elimination works eight bytes at a time** (`row_xor_masked` in
   `mceliece/pk_gen.c`). The original byte-at-a-time loops are only fast when the
-  compiler vectorises them, which GCC does not do at OpenSSH's `-O2`. Together with
+  compiler vectorizes them, which GCC does not do at OpenSSH's `-O2`. Together with
   the "f" variant this took key generation from about 930 ms to 78 ms in this build.
 - SHAKE256 comes from the SLH-DSA import, not a second copy of Keccak.
 - Randomness comes from `arc4random_buf()`.
@@ -196,7 +196,7 @@ a well-formed key and the server has nothing to validate before encapsulating.
 | File | Change |
 |---|---|
 | `ssh-tripod.c` | New: the tripod key type |
-| `slhdsa.c`, `slhdsa/` | Vendored [slhdsa-c](https://github.com/pq-code-package/slhdsa-c) (FIPS 205, ISC licence), one translation unit, symbols prefixed `tripssh_` |
+| `slhdsa.c`, `slhdsa/` | Vendored [slhdsa-c](https://github.com/pq-code-package/slhdsa-c) (FIPS 205, ISC license), one translation unit, symbols prefixed `tripssh_` |
 | `kexmceliecemlkem768x25519.c` | New: the three-family key exchange |
 | `mceliece.c`, `mceliece-cbits.c`, `mceliece/` | Vendored Classic McEliece 348864f (PQClean, public domain), two translation units |
 | `kexgen.c`, `ssh2.h`, `kex.h`, `kex.c`, `kex-names.c` | Two-piece send, strict three-step receive, registration of the new exchange |
@@ -225,14 +225,14 @@ track every header dependency: after changing `sshkey.h` or `kex.h`, run
 ## Tests
 
 On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
-(5 December 2026). `regress/trissh-tests.sh` runs all the trissh-specific ones.
+(December 5, 2026). `regress/trissh-tests.sh` runs all the trissh-specific ones.
 
 - **SLH-DSA:** all 1,248 NIST ACVP test vectors pass in the vendored library.
 - **Classic McEliece:** the vendored code reproduces the official NIST known-answer
   digest; a pin test guards against later changes.
 - **Tripod unit tests:** 27/27. One flipped byte in *each* component is rejected, as
   are truncation, trailing bytes, wrong key, wrong message and keys assembled from
-  mismatched halves. Signing is randomised.
+  mismatched halves. Signing is randomized.
 - **Hostile client** (`regress/trissh-kex-malformed.py`): 17/17. A raw client sends
   the key pieces out of order, repeated, one byte short or long, empty, with
   trailing data, with a lying length field, as one oversized packet, and at the
@@ -241,7 +241,7 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
 - **End to end** (`regress/trissh-e2e.sh`): 11/11. Tripod host and user keys, the
   three-family exchange negotiated by default, data intact across repeated rekeys,
   fallback to upstream's exchange, login through `ssh-agent`, refusal of an
-  unauthorised key and of a wrong host key, `ssh-keyscan`, tripod CA host and user
+  unauthorized key and of a wrong host key, `ssh-keyscan`, tripod CA host and user
   certificates, and a stock OpenSSH 9.6 client connecting to a trissh server.
 - **Upstream unit tests** (`make unit`): every suite passes. The key exchange suite
   grows from 332 to 365 tests with the new exchange included.
@@ -274,15 +274,15 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
   strict, and tested against hostile input, but it is new code in the most exposed
   part of an SSH server.
 - Tripod keys cannot live on FIDO tokens or PKCS#11 devices.
-- Constant-time behaviour of the vendored SLH-DSA and McEliece code has not been
+- Constant-time behavior of the vendored SLH-DSA and McEliece code has not been
   independently reviewed here.
 - Timings are from one x86-64 machine with GCC; the McEliece numbers depend on the
   compiler.
 
-## Licence
+## License
 
-OpenSSH's licence for everything from upstream. `ssh-tripod.c` and
-`kexmceliecemlkem768x25519.c` are under the same ISC-style licence as OpenSSH's own
+OpenSSH's license for everything from upstream. `ssh-tripod.c` and
+`kexmceliecemlkem768x25519.c` are under the same ISC-style license as OpenSSH's own
 composite code. The vendored SLH-DSA is Apache-2.0 OR ISC OR MIT, used here under
 ISC (`slhdsa/LICENSE`). The vendored Classic McEliece is public domain
 (`mceliece/LICENSE`).

@@ -82,7 +82,7 @@ cd openssh
 make && make tests
 ```
 
-See the [Build-time Customisation](#build-time-customisation) section below for configure options. If you plan on installing OpenSSH to your system, then you will usually want to specify destination paths.
+See the [Build-time Customization](#build-time-customization) section below for configure options. If you plan on installing OpenSSH to your system, then you will usually want to specify destination paths.
 
 ### Building from git
 
@@ -96,9 +96,9 @@ autoreconf
 make && make tests
 ```
 
-### Build-time Customisation
+### Build-time Customization
 
-There are many build-time customisation options available. All Autoconf destination path flags (e.g. ``--prefix``) are supported (and are usually required if you want to install OpenSSH).
+There are many build-time customization options available. All Autoconf destination path flags (e.g. ``--prefix``) are supported (and are usually required if you want to install OpenSSH).
 
 For a full list of available flags, run ``./configure --help`` but a few of the more frequently-used ones are described below. Some of these flags will require additional libraries and/or headers be installed.
 

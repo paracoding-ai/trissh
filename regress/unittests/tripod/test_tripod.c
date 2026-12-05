@@ -5,7 +5,7 @@
  * 2. a flipped byte in EACH component (ML-DSA, SLH-DSA, ECDSA r, ECDSA s)
  *    and in the algorithm name makes verification fail
  * 3. a signature from a different key fails; a different message fails
- * 4. public and private serialisation round trips
+ * 4. public and private serialization round trips
  * 5. a private key whose halves do not belong together is refused
  *    (one test per component: ML-DSA seed, SLH-DSA key, ECDSA scalar)
  * 6. truncated and over-long signatures are refused
@@ -69,7 +69,7 @@ flip(const struct sshkey *k, const u_char *sig, size_t slen,
 	free(t);
 }
 
-/* serialise k's private key, then reload it with one component swapped */
+/* serialize k's private key, then reload it with one component swapped */
 static int
 reload_with(struct sshkey *a, struct sshkey *b, int which)
 {
@@ -92,7 +92,7 @@ reload_with(struct sshkey *a, struct sshkey *b, int which)
 	EC_KEY_set_private_key(eca, EC_KEY_get0_private_key(ecb));
 	EVP_PKEY_set1_EC_KEY(mix->pkey, eca);
 	if ((r = sshkey_private_serialize(mix, buf)) != 0) {
-		printf("     (serialise failed: %s)\n", ssh_err(r));
+		printf("     (serialize failed: %s)\n", ssh_err(r));
 		goto done;
 	}
 	r = sshkey_private_deserialize(buf, &out);
@@ -132,7 +132,7 @@ main(void)
 	/* two signatures of the same message differ (hedged signing) */
 	r = sshkey_sign(k, &sig2, &slen2, msg, sizeof(msg), NULL, NULL, NULL, 0);
 	CHECK(r == 0 && (slen != slen2 || memcmp(sig, sig2, slen) != 0),
-	    "signing is randomised");
+	    "signing is randomized");
 
 	off = inner_off();
 	flip(k, sig, slen, msg, sizeof(msg), 6, "algorithm name");
@@ -140,7 +140,7 @@ main(void)
 	flip(k, sig, slen, msg, sizeof(msg), off + MLDSA_SIG - 1,
 	    "last byte of ML-DSA-87");
 	flip(k, sig, slen, msg, sizeof(msg), off + MLDSA_SIG + 5,
-	    "SLH-DSA component (randomiser R)");
+	    "SLH-DSA component (randomizer R)");
 	flip(k, sig, slen, msg, sizeof(msg), off + MLDSA_SIG + 9000,
 	    "SLH-DSA component (hypertree)");
 	flip(k, sig, slen, msg, sizeof(msg), off + MLDSA_SIG + SLH_SIG - 1,
@@ -164,7 +164,7 @@ main(void)
 	CHECK(sshkey_putb(k, b) == 0 && sshkey_fromb(b, &pub) == 0 &&
 	    sshkey_equal(k, pub), "public key round trip");
 	CHECK(verify(pub, sig, slen, msg, sizeof(msg)) == 0,
-	    "verify with deserialised public key");
+	    "verify with deserialized public key");
 	CHECK(!sshkey_equal(k, k2), "different keys compare unequal");
 
 	/* private round trip */

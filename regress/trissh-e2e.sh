@@ -72,7 +72,7 @@ $P/bin/ssh-agent -k >/dev/null
 [ "$out" = agent ] && ok "login through ssh-agent" || bad "agent login"
 
 $S -o IdentitiesOnly=yes -i $E/stranger -o UserKnownHostsFile=$E/kh 127.0.0.1 true 2>/dev/null \
-	&& bad "unauthorised key accepted" || ok "unauthorised tripod key refused"
+	&& bad "unauthorized key accepted" || ok "unauthorized tripod key refused"
 $S -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh_fake 127.0.0.1 true 2>/dev/null \
 	&& bad "wrong host key accepted" || ok "wrong host key refused (MITM)"
 
