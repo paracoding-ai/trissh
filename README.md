@@ -102,18 +102,10 @@ Flag | Meaning
 ``--with-kerberos5`` | Enable Kerberos/GSSAPI support. Both [Heimdal](https://www.h5l.org/) and [MIT](https://web.mit.edu/kerberos/) Kerberos implementations are supported.
 ``--with-selinux`` | Enable [SELinux](https://en.wikipedia.org/wiki/Security-Enhanced_Linux) support.
 
-## trissh issues versus OpenSSH issues
+## Reporting issues
 
-The two sections below come from upstream OpenSSH. Their mailing list, Bugzilla
-and security address belong to the OpenSSH project and are for OpenSSH itself.
-**Do not send trissh or tripod issues there.** Report those
-[on this repository](../../issues), or privately through
-[this repository's vulnerability reporting](../../security/advisories/new).
-
-## Development (upstream OpenSSH)
-
-Portable OpenSSH development is discussed on the [openssh-unix-dev mailing list](https://lists.mindrot.org/mailman/listinfo/openssh-unix-dev) ([archive mirror](https://marc.info/?l=openssh-unix-dev)). Bugs and feature requests are tracked on OpenSSH's [Bugzilla](https://bugzilla.mindrot.org/).
-
-## Reporting OpenSSH bugs (upstream)
-
-_Non-security_ bugs may be reported to the developers via [Bugzilla](https://bugzilla.mindrot.org/) or via the mailing list above. Security bugs should be reported to [openssh@openssh.com](mailto:openssh.openssh.com).
+Problems with trissh or tripod: [open an issue here](../../issues), or report
+security problems privately through
+[vulnerability reporting](../../security/advisories/new). For bugs in OpenSSH
+itself that have nothing to do with tripod, see
+[openssh.org](https://www.openssh.org/report.html).
