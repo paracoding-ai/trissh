@@ -53,7 +53,18 @@ PubkeyAcceptedAlgorithms $A"
 
 out=$($S -v -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh 127.0.0.1 echo hi 2>$E/c.log)
 [ "$out" = hi ] && grep -q "Server host key: $A" $E/c.log && ok "login: tripod host key + tripod user key" || bad "tripod login"
-grep -q 'kex: algorithm: mlkem768x25519-sha256' $E/c.log && ok "key exchange is hybrid ML-KEM/X25519" || bad "kex not hybrid"
+grep -q 'kex: algorithm: mceliece348864-mlkem768-x25519-sha512@paracoding.ai' $E/c.log \
+	&& ok "key exchange is three-family McEliece/ML-KEM/X25519 by default" || bad "kex not three-family"
+
+# rekey mid-session: every rekey repeats the three-family exchange
+out=$($S -v -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh -o RekeyLimit=16K 127.0.0.1 \
+	'head -c 200000 /dev/zero | od -An -v -tx1 | tr -d " \n" | wc -c' 2>$E/rk.log)
+n=$(grep -c 'rekey in after\|rekey out after' $E/rk.log)
+[ "$out" = 400000 ] && [ "$n" -ge 4 ] && ok "data intact across $n rekeys" || bad "rekey (out=$out rekeys=$n)"
+
+# a trissh client told to use upstream's exchange still works
+out=$($S -v -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh -o KexAlgorithms=mlkem768x25519-sha256 127.0.0.1 echo two 2>$E/c1.log)
+[ "$out" = two ] && grep -q 'kex: algorithm: mlkem768x25519-sha256' $E/c1.log && ok "upstream ML-KEM/X25519 exchange still selectable" || bad "fallback kex"
 
 eval $($P/bin/ssh-agent -s) >/dev/null; $P/bin/ssh-add -q $E/id
 out=$(HOME=$E/home $S -o UserKnownHostsFile=$E/kh 127.0.0.1 echo agent 2>/dev/null)

@@ -3,21 +3,21 @@
 *Pronounced "Trish". As in: `trissh to server xyz`.*
 
 trissh is a fork of [OpenSSH portable](https://github.com/openssh/openssh-portable)
-that adds one new key and signature type, **tripod**. A tripod signature is three
-signatures over the same message, each resting on a different family of mathematics:
+that makes both halves of SSH depend on **three unrelated families of mathematics**
+instead of one or two:
 
-| Leg | Algorithm | Rests on | Standard |
-|---|---|---|---|
-| 1 | ECDSA P-384 | Elliptic-curve discrete logarithm | FIPS 186-5 |
-| 2 | ML-DSA-87 | Module lattices | FIPS 204 |
-| 3 | SLH-DSA-SHA2-128f | Hash functions only (SHA-256) | FIPS 205 |
+| | What it protects | Curve leg | Lattice leg | Third leg |
+|---|---|---|---|---|
+| **Tripod** keys and signatures | Who you are: host keys, user keys, certificates | ECDSA P-384 | ML-DSA-87 | SLH-DSA-SHA2-128f (hash functions only) |
+| **Three-family key exchange** | What you say: session secrecy | X25519 | ML-KEM-768 | Classic McEliece 348864 (error-correcting codes) |
 
-A verifier accepts only if **all three** verify, so forging a tripod signature
-requires breaking curves, lattices *and* SHA-256 at the same time.
+A tripod signature is accepted only if all three signatures verify. A session key is
+derived from all three shared secrets. In both cases an attacker has to break all
+three families at once.
 
-Everything else is upstream OpenSSH, unchanged: trissh speaks every normal key type,
-stock OpenSSH clients connect to a trissh server as usual, and key exchange is
-upstream's hybrid post-quantum `mlkem768x25519-sha256`.
+Everything else is upstream OpenSSH, unchanged. trissh still speaks every normal key
+type and key exchange, and stock OpenSSH clients and servers interoperate with it
+as usual; the new algorithms are only used between two trissh endpoints.
 
 ## Why
 
@@ -27,10 +27,11 @@ cryptography in use today. The common reading is that 256-bit elliptic curves ma
 be weaker than thought. A few days earlier, new research had lowered long-term
 confidence in structured lattices, the basis of ML-KEM and ML-DSA.
 
-OpenSSH's own answer is a two-legged composite: a curve plus a lattice
-(`ssh-mldsa44-ed25519`, `ssh-mldsa87-p384`). Tripod adds a third leg that needs
-no algebraic hardness assumption at all. If curves and lattices both fall, the
-hash-based signature still holds the door.
+OpenSSH's own answer is two-legged: a curve plus a lattice, for signatures
+(`ssh-mldsa44-ed25519`, `ssh-mldsa87-p384`) and for key exchange
+(`mlkem768x25519-sha256`). trissh adds a third leg to each, chosen to share no
+mathematics with the other two: hash-based signatures, which need no algebraic
+hardness assumption at all, and code-based key exchange, unbroken since 1978.
 
 ## Using it
 
@@ -44,16 +45,23 @@ HostKey /etc/ssh/ssh_host_tripod_key
 HostKey /etc/ssh/ssh_host_ed25519_key
 
 # log in
-trissh_prefix/bin/ssh -i ~/.ssh/id_tripod user@server-xyz
+/opt/trissh/bin/ssh -i ~/.ssh/id_tripod user@server-xyz
 ```
 
-Tripod is first in trissh's default host-key and public-key preference lists, so two
-trissh endpoints that both have tripod keys use it automatically. Peers that do not
-know tripod simply negotiate something else, so it is safe to add a tripod host key
-next to your existing ones. Certificates work too: a tripod key can be a certificate
-authority, and tripod is in the default `CASignatureAlgorithms` list.
+Both new algorithms are **on by default and first in the preference lists**, so two
+trissh endpoints use them automatically. Peers that do not know them negotiate
+something else, so it is safe to add a tripod host key next to your existing ones.
+Certificates work too: a tripod key can be a certificate authority, and tripod is in
+the default `CASignatureAlgorithms` list.
 
-## Construction
+The three-family key exchange costs an extra 261 KB of upload per connection (see
+[Costs](#costs)). To turn it off on a slow link:
+
+```
+KexAlgorithms -mceliece348864-mlkem768-x25519-sha512@paracoding.ai
+```
+
+## Tripod signatures
 
 Tripod follows the composite construction of
 [draft-ietf-sshm-composite-sigs-01](https://datatracker.ietf.org/doc/html/draft-ietf-sshm-composite-sigs-01),
@@ -75,8 +83,6 @@ and presented as a standalone signature without the verifier seeing the composit
 prefix and label. Passing the label as the ML-DSA and SLH-DSA context string binds
 those two components to this specific composite.
 
-### Wire formats
-
 | Field | Encoding | Size |
 |---|---|---|
 | Algorithm name | `ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai` | |
@@ -88,43 +94,119 @@ those two components to this specific composite.
 `Q` is the uncompressed P-384 point. `slhdsa_sk` is FIPS 205's
 `SK.seed ‖ SK.prf ‖ PK.seed ‖ PK.root`.
 
-### Why SLH-DSA-SHA2-128f and not the smaller "s" variant
+**Why SLH-DSA-SHA2-128f and not the smaller "s" variant.** A host key signs once for
+every incoming connection, before the client has authenticated. The "s" variant
+takes 700 ms to sign; "f" takes 27 ms and costs 10 KB more per signature. At 700 ms
+of server CPU per unauthenticated connection, "s" would make every host easy to
+overload.
 
-A host key signs once for every incoming connection, before the client has
-authenticated. Measured on this build:
+**Key consistency.** Loading a tripod private key re-derives all three public keys
+and refuses the key if any half does not match. Upstream's composite types skip this
+check, so a damaged key file produces bad signatures instead of a load error.
 
-| Parameter set | Sign | Verify | Signature |
+## Three-family key exchange
+
+Name: `mceliece348864-mlkem768-x25519-sha512@paracoding.ai`
+
+It has the same shape as OpenSSH's `mlkem768x25519-sha256`, with one more KEM:
+
+```
+client blob C = mceliece_pk[261120] ‖ mlkem768_pk[1184] ‖ x25519_pk[32]
+server blob S = mceliece_ct[96]     ‖ mlkem768_ct[1088] ‖ x25519_pk[32]
+K = SHA-512( mceliece_ss[32] ‖ mlkem768_ss[32] ‖ x25519_shared[32] )
+```
+
+`K` is encoded as a string, as upstream does. `C` and `S` are both covered by the
+exchange hash that the server's host key signs, so every public key and ciphertext
+is authenticated.
+
+### The client key is sent in two pieces
+
+`C` is 262,336 bytes and an SSH packet may carry at most 262,144, so the McEliece
+public key travels as two fixed-size pieces ahead of the usual message:
+
+| Message | Number | Contents | Size |
 |---|---|---|---|
-| SLH-DSA-SHA2-128s | 700 ms | 0.7 ms | 7,856 bytes |
-| SLH-DSA-SHA2-128f | 27 ms | 1.6 ms | 17,088 bytes |
+| `SSH2_MSG_KEX_TRISSH_PART1` | 32 | first half of the McEliece public key | exactly 130,560 bytes |
+| `SSH2_MSG_KEX_TRISSH_PART2` | 33 | second half | exactly 130,560 bytes |
+| `SSH2_MSG_KEX_ECDH_INIT` | 30 | ML-KEM-768 and X25519 public keys | exactly 1,216 bytes |
+| `SSH2_MSG_KEX_ECDH_REPLY` | 31 | host key, `S`, signature (server) | `S` is 1,216 bytes |
 
-At 700 ms of server CPU per unauthenticated connection, the "s" variant would turn
-every host into a denial-of-service target. The "f" variant costs 10 KB more per
-signature, which SSH's 256 KB packet limit absorbs easily. Category 1 (128-bit
-post-quantum) is the right level for a fallback leg whose hardness rests on
-SHA-256 alone.
+There is no count, offset or length negotiation on the wire: the sizes are fixed by
+the algorithm name. The server accepts the three client messages in exactly that
+order, each exactly once and each at exactly its size. At every step only the next
+expected message has a handler. Anything else ends the key exchange.
 
-### Key consistency
+### The server never does the expensive operation
 
-Loading a tripod private key re-derives all three public keys (ML-DSA-87 from its
-seed, SLH-DSA from its seeds, P-384 from its scalar) and refuses the key if any
-half does not match. Upstream's composite types skip this check, so a corrupted or
-tampered key file produces bad signatures instead of a load error.
+Classic McEliece key generation is slow and encapsulation is very fast. Only the
+client generates a key pair; the server only encapsulates. Measured in this build:
+
+| Operation | Who | Time |
+|---|---|---|
+| Generate McEliece key pair | client | 78 ms |
+| Encapsulate | **server** | 0.1 ms |
+| Decapsulate | client | 16 ms |
+
+So an unauthenticated peer cannot make the server burn CPU with this exchange. What
+the server does have to do is receive and hold up to 261 KB per unauthenticated
+connection, about 26 MB in total under the default `MaxStartups` limit of 100.
+
+### Costs
+
+Measured over loopback with tripod host and user keys, average of 30 logins:
+
+| | Three-family | Upstream `mlkem768x25519-sha256` |
+|---|---|---|
+| Login time | 244 ms | 189 ms |
+| Bytes sent by the client per login | 294,756 | 33,572 |
+
+The upload repeats on every rekey (by default after 1 to 4 GB of data, depending
+on the cipher). On a
+10 Mbit/s uplink it adds roughly 0.2 s per connection; on a slow mobile link it can
+add seconds. `ssh-keyscan` does not offer the three-family exchange, because it
+only wants the host key and discards the session.
+
+### The McEliece code
+
+Classic McEliece 348864 is vendored from [PQClean](https://github.com/PQClean/PQClean)
+(public domain), the portable C implementation, in `mceliece/`. Four things differ
+from PQClean:
+
+- **Key generation uses the "f" variant** (`mceliece348864f`). Its public keys and
+  ciphertexts are interchangeable with the plain parameter set, and encapsulation
+  and decapsulation are the same code, but key generation almost never has to
+  retry. The plain variant usually has to retry, often several times.
+- **Gaussian elimination works eight bytes at a time** (`row_xor_masked` in
+  `mceliece/pk_gen.c`). The original byte-at-a-time loops are only fast when the
+  compiler vectorises them, which GCC does not do at OpenSSH's `-O2`. Together with
+  the "f" variant this took key generation from about 930 ms to 78 ms in this build.
+- SHAKE256 comes from the SLH-DSA import, not a second copy of Keccak.
+- Randomness comes from `arc4random_buf()`.
+
+The modified code reproduces PQClean's official NIST known-answer digest for
+`mceliece348864f`, and matches unmodified PQClean byte for byte under a second,
+deterministic test (`regress/unittests/tripod/test_mceliece.c`).
+
+`mceliece348864` public keys have no padding bits, so every 261,120-byte string is
+a well-formed key and the server has nothing to validate before encapsulating.
 
 ## What changed versus upstream
 
 | File | Change |
 |---|---|
-| `ssh-tripod.c` | New: the tripod key type (≈720 lines) |
-| `slhdsa.c`, `slhdsa/` | Vendored [slhdsa-c](https://github.com/pq-code-package/slhdsa-c) (FIPS 205, ISC licence), built as one translation unit with every symbol prefixed `tripssh_` |
-| `sshkey.[ch]`, `authfd.c`, `authfile.c`, `ssh.c`, `ssh-add.c`, `ssh-keygen.c`, `ssh-keyscan.c`, `ssh-keysign.c`, `sshconnect.c`, `sshd.c`, `sshd-auth.c`, `sshd-session.c`, `readconf.c`, `servconf.c`, `pathnames.h` | Register the type, default paths (`id_tripod`, `ssh_host_tripod_key`) and `ssh-keygen -t tripod` |
-| `myproposal.h` | Tripod first in default preferences; added to default CA algorithms |
-| `regress/keytype.sh` | Tripod added to upstream's key-type login test |
-| `regress/unittests/tripod/test_tripod.c` | New: 27 tamper and consistency tests |
-| `regress/trissh-e2e.sh` | New: real `sshd` + `ssh` end-to-end test |
+| `ssh-tripod.c` | New: the tripod key type |
+| `slhdsa.c`, `slhdsa/` | Vendored [slhdsa-c](https://github.com/pq-code-package/slhdsa-c) (FIPS 205, ISC licence), one translation unit, symbols prefixed `tripssh_` |
+| `kexmceliecemlkem768x25519.c` | New: the three-family key exchange |
+| `mceliece.c`, `mceliece-cbits.c`, `mceliece/` | Vendored Classic McEliece 348864f (PQClean, public domain), two translation units |
+| `kexgen.c`, `ssh2.h`, `kex.h`, `kex.c`, `kex-names.c` | Two-piece send, strict three-step receive, registration of the new exchange |
+| `sshkey.[ch]`, `authfd.c`, `authfile.c`, `ssh.c`, `ssh-add.c`, `ssh-keygen.c`, `ssh-keyscan.c`, `ssh-keysign.c`, `sshconnect.c`, `sshconnect2.c`, `sshd.c`, `sshd-auth.c`, `sshd-session.c`, `monitor.c`, `ssh_api.c`, `readconf.c`, `servconf.c`, `pathnames.h` | Register both algorithms, default paths (`id_tripod`, `ssh_host_tripod_key`), `ssh-keygen -t tripod` |
+| `myproposal.h` | Both algorithms first in the defaults; tripod added to default CA algorithms |
+| `regress/` | Tripod and the new exchange added to upstream's `keytype.sh` and kex unit test; new trissh tests (below) |
 
-The integration follows the exact file list of upstream's ML-DSA-87/P-384 commit
-(`fc6f26530`), so it rebases on future upstream changes the same way.
+The tripod integration follows the exact file list of upstream's ML-DSA-87/P-384
+commit (`fc6f26530`), and the key exchange follows `kexmlkem768x25519.c`, so both
+rebase on future upstream changes the same way.
 
 ## Building
 
@@ -137,29 +219,34 @@ make -j && sudo make install
 
 Needs OpenSSL (tripod is not available in `--without-openssl` builds). Install to
 its own prefix so it does not replace the system's ssh. Portable's Makefile does not
-track every header dependency: after changing `sshkey.h`, run `make clean` first.
+track every header dependency: after changing `sshkey.h` or `kex.h`, run
+`make clean` first.
 
 ## Tests
 
-On Ubuntu 24.04, x86-64, OpenSSL 3.0.13, against upstream `ad8bbb130`
-(5 December 2026):
+On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
+(5 December 2026). `regress/trissh-tests.sh` runs all the trissh-specific ones.
 
 - **SLH-DSA:** all 1,248 NIST ACVP test vectors pass in the vendored library.
-- **Tripod unit tests** (`regress/unittests/tripod/test_tripod.c`): 27/27. One flipped
-  byte in *each* component (ML-DSA, SLH-DSA randomiser, SLH-DSA hypertree, ECDSA r,
-  ECDSA s) is rejected, as are truncation, trailing bytes, wrong key, wrong message
-  and keys assembled from mismatched halves. Signing is randomised.
-- **Upstream unit tests** (`make unit`): every suite passes, including 332 key-exchange
-  tests that now see tripod in the default lists.
-- **Upstream login test** (`make tests LTESTS=keytype`): passes for every key type,
-  including tripod and FIDO security keys.
-- **End to end** (`regress/trissh-e2e.sh`): 9/9. Tripod host and user keys, hybrid
-  ML-KEM key exchange, login through `ssh-agent`, refusal of an unauthorised key
-  and of a wrong host key, `ssh-keyscan`, tripod CA host and user certificates, and a
-  stock OpenSSH 9.6 client connecting to a trissh server.
-
-Login time over loopback, averaged over 20 logins: Ed25519 127 ms,
-ML-DSA-87/P-384 136 ms, tripod 191 ms.
+- **Classic McEliece:** the vendored code reproduces the official NIST known-answer
+  digest; a pin test guards against later changes.
+- **Tripod unit tests:** 27/27. One flipped byte in *each* component is rejected, as
+  are truncation, trailing bytes, wrong key, wrong message and keys assembled from
+  mismatched halves. Signing is randomised.
+- **Hostile client** (`regress/trissh-kex-malformed.py`): 17/17. A raw client sends
+  the key pieces out of order, repeated, one byte short or long, empty, with
+  trailing data, with a lying length field, as one oversized packet, and at the
+  right sizes with garbage keys. The server never completes the exchange, never
+  crashes, and accepts a normal login afterwards.
+- **End to end** (`regress/trissh-e2e.sh`): 11/11. Tripod host and user keys, the
+  three-family exchange negotiated by default, data intact across repeated rekeys,
+  fallback to upstream's exchange, login through `ssh-agent`, refusal of an
+  unauthorised key and of a wrong host key, `ssh-keyscan`, tripod CA host and user
+  certificates, and a stock OpenSSH 9.6 client connecting to a trissh server.
+- **Upstream unit tests** (`make unit`): every suite passes. The key exchange suite
+  grows from 332 to 365 tests with the new exchange included.
+- **Upstream regress tests** (`make tests LTESTS="kextype rekey keytype keyscan"`):
+  pass, with the new exchange and tripod included in each loop.
 
 ## Found along the way (upstream)
 
@@ -169,21 +256,33 @@ ML-DSA-87/P-384 136 ms, tripod 191 ms.
   default; tripod hit the same wall until it was added.)
 - `ssh-mldsa87-p384` host keys are generated by `ssh-keygen -A` but not offered by
   `sshd` unless added to `HostKeyAlgorithms`.
+- The security contact link in upstream's `README.md` is `mailto:openssh.openssh.com`
+  (missing the `@`).
 
 ## Status and caveats
 
-- **Experimental and unaudited.** All three components are NIST standards and the
-  composite construction follows the IETF draft, but this particular combination,
-  its label and its encoding are new. Do not rely on it as your only way into a
-  machine.
-- **The algorithm names are vendor names** (`@paracoding.ai`); only trissh peers
-  understand them.
+- **Experimental and unaudited.** The components are published, long-studied
+  schemes and the constructions follow existing OpenSSH and IETF patterns, but
+  these particular combinations, labels and encodings are new. Do not rely on
+  trissh as your only way into a machine.
+- **Classic McEliece is not a NIST standard.** It reached the fourth round of
+  NIST's process and was not selected. It is here as the conservative third leg,
+  not as the only protection.
+- **The algorithm names are vendor names** (`@paracoding.ai`), and the two piece
+  messages use private numbers; only trissh peers understand them.
+- The new key-exchange receive path runs before authentication. It is small and
+  strict, and tested against hostile input, but it is new code in the most exposed
+  part of an SSH server.
 - Tripod keys cannot live on FIDO tokens or PKCS#11 devices.
-- Constant-time behaviour of the vendored SLH-DSA has not been independently
-  reviewed here.
+- Constant-time behaviour of the vendored SLH-DSA and McEliece code has not been
+  independently reviewed here.
+- Timings are from one x86-64 machine with GCC; the McEliece numbers depend on the
+  compiler.
 
 ## Licence
 
-OpenSSH's licence for everything from upstream. `ssh-tripod.c` is under the same
-ISC-style licence as OpenSSH's own composite code. The vendored SLH-DSA is
-Apache-2.0 OR ISC OR MIT, used here under ISC; see `slhdsa/LICENSE`.
+OpenSSH's licence for everything from upstream. `ssh-tripod.c` and
+`kexmceliecemlkem768x25519.c` are under the same ISC-style licence as OpenSSH's own
+composite code. The vendored SLH-DSA is Apache-2.0 OR ISC OR MIT, used here under
+ISC (`slhdsa/LICENSE`). The vendored Classic McEliece is public domain
+(`mceliece/LICENSE`).

@@ -1,0 +1,51 @@
+#!/bin/sh
+# trissh: run every trissh-specific test. Run from the top of a tree that has
+# been configured, built and installed:
+#   regress/trissh-tests.sh [install-prefix] [port]     (default /opt/trissh 2222)
+# Optional: STOCK_SSH=/usr/bin/ssh to include the stock-client check.
+# Upstream's own suites are separate: make unit; make tests LTESTS="kextype rekey keytype keyscan"
+
+P=${1:-/opt/trissh}
+PORT=${2:-2222}
+W=$(mktemp -d)
+rc=0
+trap '[ -f $W/pid ] && kill $(cat $W/pid) 2>/dev/null; rm -rf $W' EXIT
+INC="-I. -Iopenbsd-compat -D_GNU_SOURCE -DHAVE_CONFIG_H -DOPENSSL_API_COMPAT=0x10100000L"
+
+echo "== tripod signature unit tests"
+cc -O1 $INC -o $W/test_tripod regress/unittests/tripod/test_tripod.c \
+    ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat \
+    -lssh -lopenbsd-compat -lssh -lopenbsd-compat -lcrypto -lz && $W/test_tripod | tail -1 || rc=1
+
+echo "== Classic McEliece pin test"
+cc -O2 $INC -DTRISSH_MCELIECE_TEST_RNG -o $W/test_mceliece \
+    regress/unittests/tripod/test_mceliece.c mceliece.c mceliece-cbits.c slhdsa.c \
+    && $W/test_mceliece || rc=1
+
+echo "== end to end (real sshd and ssh)"
+regress/trissh-e2e.sh "$P" "$PORT" || rc=1
+
+echo "== hostile client against the three-family key exchange"
+K=$P/bin/ssh-keygen
+$K -q -t tripod -N '' -f $W/hk && $K -q -t ed25519 -N '' -f $W/hk_ed
+cat > $W/cfg <<EOC
+Port $PORT
+ListenAddress 127.0.0.1
+HostKey $W/hk
+HostKey $W/hk_ed
+PasswordAuthentication no
+StrictModes no
+PidFile $W/pid
+PerSourcePenalties no
+MaxStartups 100
+LogLevel DEBUG1
+EOC
+$P/sbin/sshd -f $W/cfg -E $W/sshd.log && sleep 1
+python3 regress/trissh-kex-malformed.py 127.0.0.1 "$PORT" $W/sshd.log | tail -3 || rc=1
+if grep -qiE 'segfault|signal 11|signal 6|stack smashing|core dumped' $W/sshd.log; then
+	echo "FAIL server crashed during hostile-client test"; rc=1
+fi
+
+echo
+[ $rc -eq 0 ] && echo "ALL TRISSH TESTS PASSED" || echo "SOME TRISSH TESTS FAILED"
+exit $rc

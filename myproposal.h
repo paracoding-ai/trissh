@@ -24,7 +24,7 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#define KEX_SERVER_KEX	\
+#define KEX_SERVER_KEX_UPSTREAM	\
 	"mlkem768x25519-sha256," \
 	"sntrup761x25519-sha512," \
 	"sntrup761x25519-sha512@openssh.com," \
@@ -34,11 +34,19 @@
 	"ecdh-sha2-nistp384," \
 	"ecdh-sha2-nistp521" \
 
-#define KEX_CLIENT_KEX KEX_SERVER_KEX "," \
+/* trissh: the three-family (code + lattice + curve) exchange goes first */
+#define KEX_SERVER_KEX	\
+	"mceliece348864-mlkem768-x25519-sha512@paracoding.ai," \
+	KEX_SERVER_KEX_UPSTREAM
+
+#define KEX_CLIENT_DH	\
 	"diffie-hellman-group-exchange-sha256," \
 	"diffie-hellman-group16-sha512," \
 	"diffie-hellman-group18-sha512," \
 	"diffie-hellman-group14-sha256"
+
+#define KEX_CLIENT_KEX KEX_SERVER_KEX "," KEX_CLIENT_DH
+#define KEX_CLIENT_KEX_UPSTREAM KEX_SERVER_KEX_UPSTREAM "," KEX_CLIENT_DH
 
 #define	KEX_DEFAULT_PK_ALG	\
 	"ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai," \

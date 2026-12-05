@@ -109,6 +109,10 @@
 #define SSH2_MSG_KEX_ECDH_INIT				30
 #define SSH2_MSG_KEX_ECDH_REPLY				31
 
+/* trissh three-family kex: the two halves of the McEliece public key */
+#define SSH2_MSG_KEX_TRISSH_PART1			32
+#define SSH2_MSG_KEX_TRISSH_PART2			33
+
 /* transport layer: OpenSSH extensions */
 #define SSH2_MSG_PING					192
 #define SSH2_MSG_PONG					193

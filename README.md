@@ -1,20 +1,27 @@
 # trissh
 
-*Pronounced "Trish".* **trissh is OpenSSH portable plus one new key type, `tripod`:**
-three signatures (ECDSA P-384, ML-DSA-87 and SLH-DSA-SHA2-128f) over every message,
-resting on elliptic curves, lattices and hash functions. All three must verify, so a
-forgery has to break all three families at once.
+*Pronounced "Trish".* **trissh is OpenSSH portable with a third, unrelated kind of
+mathematics behind both halves of SSH:**
+
+- **`tripod` keys:** three signatures (ECDSA P-384, ML-DSA-87 and SLH-DSA-SHA2-128f)
+  over every message, resting on elliptic curves, lattices and hash functions.
+- **A three-family key exchange:** X25519, ML-KEM-768 and Classic McEliece, resting
+  on elliptic curves, lattices and error-correcting codes.
+
+In each case an attacker has to break all three families at once. Both are on by
+default between trissh endpoints; everything else still interoperates with stock
+OpenSSH.
 
 ```sh
 ssh-keygen -t tripod          # ~/.ssh/id_tripod
 ```
 
-**Read [TRISSH.md](TRISSH.md)** for the construction, wire format, test results and
-caveats. Experimental and unaudited. Everything below this section is upstream
+**Read [TRISSH.md](TRISSH.md)** for the constructions, wire formats, costs, test
+results and caveats. Experimental and unaudited. Everything below this section is upstream
 OpenSSH's own README.
 
 **Reporting trissh issues:** [open an issue here](../../issues). For security
-problems in tripod, use this repository's
+problems in trissh's additions, use this repository's
 [private vulnerability reporting](../../security/advisories/new).
 Please do not send trissh or tripod issues to the OpenSSH developers.
 

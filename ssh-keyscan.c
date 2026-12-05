@@ -240,6 +240,12 @@ static void
 keygrab_ssh2(con *c)
 {
 	char *myproposal[PROPOSAL_MAX] = { KEX_CLIENT };
+
+	/*
+	 * trissh: keyscan only wants the host key and throws the session
+	 * away, so do not offer the three-family kex and its 261 KB upload.
+	 */
+	myproposal[PROPOSAL_KEX_ALGS] = KEX_CLIENT_KEX_UPSTREAM;
 	int r;
 
 	switch (c->c_keytype) {
@@ -312,6 +318,7 @@ keygrab_ssh2(con *c)
 	c->c_ssh->kex->kex[KEX_C25519_SHA256] = kex_gen_client;
 	c->c_ssh->kex->kex[KEX_KEM_SNTRUP761X25519_SHA512] = kex_gen_client;
 	c->c_ssh->kex->kex[KEX_KEM_MLKEM768X25519_SHA256] = kex_gen_client;
+	c->c_ssh->kex->kex[KEX_KEM_MCELIECE_MLKEM768X25519_SHA512] = kex_gen_client;
 	c->c_ssh->kex->kex[KEX_KEM_MLKEM768ECDH_SHA256] = kex_gen_client;
 	ssh_set_verify_host_key_callback(c->c_ssh, key_print_wrapper);
 	/* The key exchange itself is driven from the event loop by conkex() */
