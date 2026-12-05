@@ -40,6 +40,8 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 StrictModes no
 PidFile $E/sshd.pid
+SshdSessionPath $P/libexec/sshd-session
+SshdAuthPath $P/libexec/sshd-auth
 EOF
 	$P/sbin/sshd -f $E/sshd_config -E $E/sshd.log && sleep 1
 }

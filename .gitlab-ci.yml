@@ -1,13 +1,49 @@
-# trissh CI on the fleet GitLab. GitLab root/trissh is the source of truth (fleet Law 0).
-# GitHub paracoding-ai/trissh is publish-only and is updated only by publish:github below.
-stages: [publish]
+# trissh CI on the fleet GitLab. GitLab root/trissh is the source of truth (fleet Law 0):
+# code is built and tested here on the vmcp server, deployed to vmcp from the tested artifact,
+# and only then published to GitHub paracoding-ai/trissh, which is publish-only.
+stages: [build, deploy, publish]
 
 variables:
   GIT_DEPTH: "50"
+  PREFIX: /opt/trissh
+
+# One job builds, tests and packages, so the tarball deployed is the exact build that was tested.
+build:test:
+  stage: build
+  tags: [vmcp]
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  timeout: 90m
+  script:
+    - autoreconf
+    - ./configure --prefix="$PREFIX" --sysconfdir="$PREFIX/etc" --with-privsep-path=/run/sshd --with-pam --with-xauth=/usr/bin/xauth
+    - make -j"$(nproc)"
+    - make install-nokeys DESTDIR="$CI_PROJECT_DIR/_stage"
+    - make unit
+    - make t-exec LTESTS="kextype rekey keytype keyscan"
+    - STOCK_SSH=/usr/bin/ssh regress/trissh-tests.sh "$CI_PROJECT_DIR/_stage$PREFIX" "$((20000 + CI_JOB_ID % 10000))"
+    - tar -C _stage -czf "trissh-$CI_COMMIT_SHA.tar.gz" opt/trissh
+    - ls -la "trissh-$CI_COMMIT_SHA.tar.gz"
+  artifacts:
+    paths: ["trissh-$CI_COMMIT_SHA.tar.gz"]
+    expire_in: 2 weeks
+
+# Installs the tested build on the vmcp box. Port 22 moves to trissh only when the instance
+# metadata attribute sshd-impl is "trissh", and only after a real login through it succeeds.
+deploy:vmcp:
+  stage: deploy
+  tags: [vmcp]
+  needs: ["build:test"]
+  resource_group: vmcp-sshd
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+  script:
+    - sudo /usr/local/sbin/vmcp-trissh-apply.sh install "$CI_PROJECT_DIR/trissh-$CI_COMMIT_SHA.tar.gz" "$CI_COMMIT_SHA"
 
 publish:github:
   stage: publish
   tags: [vmcp]
+  needs: ["build:test"]
   rules:
     - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "trissh"'
   script:

@@ -36,6 +36,8 @@ HostKey $W/hk_ed
 PasswordAuthentication no
 StrictModes no
 PidFile $W/pid
+SshdSessionPath $P/libexec/sshd-session
+SshdAuthPath $P/libexec/sshd-auth
 PerSourcePenalties no
 MaxStartups 100
 LogLevel DEBUG1
