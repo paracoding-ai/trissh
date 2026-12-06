@@ -26,6 +26,12 @@ cc ${TRISSH_TEST_CFLAGS:--O2} $INC -DTRISSH_MCELIECE_TEST_RNG -o $W/test_mceliec
     regress/unittests/tripod/test_mceliece.c mceliece.c mceliece-cbits.c slhdsa.c ${TRISSH_TEST_LDFLAGS:-} \
     && $W/test_mceliece || rc=1
 
+echo "== Classic McEliece NIST known-answer test"
+cc ${TRISSH_TEST_CFLAGS:--O2} $INC -DTRISSH_MCELIECE_TEST_RNG -o $W/test_mceliece_kat \
+    regress/unittests/tripod/test_mceliece_kat.c mceliece.c mceliece-cbits.c slhdsa.c \
+    -lcrypto ${TRISSH_TEST_LDFLAGS:-} \
+    && $W/test_mceliece_kat || rc=1
+
 echo "== end to end (real sshd and ssh)"
 regress/trissh-e2e.sh "$P" "$PORT" || rc=1
 
