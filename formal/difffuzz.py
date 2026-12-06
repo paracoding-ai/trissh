@@ -58,8 +58,14 @@ def make_body(t, rng, mlkem_valid):
     return data                                       # no prefix at all
 
 def describe(t, body):
+    """One model token. An exactly-sized INIT whose ML-KEM key fails the FIPS 203 check gets ':0':
+    the flag belongs to each INIT, not to the connection (an earlier per-connection flag was wrong
+    for a non-strict sequence with an ignored early INIT; found by this fuzzer, 6 Dec 2026)."""
     d = str(int.from_bytes(body[:4], "big")) if len(body) >= 4 else "-"
-    return "%d:%d:%s" % (t, len(body), d)
+    k = ""
+    if t == 30 and len(body) == 4 + SMALL and int.from_bytes(body[:4], "big") == SMALL and not mlkem_ok(body[4:4 + 1184]):
+        k = ":0"
+    return "%d:%d:%s%s" % (t, len(body), d, k)
 
 def real(host, port, strict, packets, wait):
     s = m.connect(host, port, strict)
@@ -101,10 +107,7 @@ def main():
                     seq.pop(rng.randrange(len(seq)))
                 else:
                     i = rng.randrange(len(seq)); t = seq[i][0]; seq[i] = (t, make_body(t, rng, mv))
-        # the model's ML-KEM flag: what the server will see in an exactly-sized INIT
-        ok = all(mlkem_ok(b[4:4 + 1184]) for t, b in seq
-                 if t == 30 and len(b) == 4 + SMALL and int.from_bytes(b[:4], "big") == SMALL) 
-        line = "%d %d %s" % (strict, ok, " ".join(describe(t, b) for t, b in seq))
+        line = "%d %s" % (strict, " ".join(describe(t, b) for t, b in seq))
         cases.append((strict, seq, line))
     p = subprocess.run([model], input="\n".join(c[2] for c in cases) + "\n",
                        capture_output=True, text=True, check=True)

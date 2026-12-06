@@ -11,7 +11,10 @@ packet layer and `kex_protocol_error` (kex.c) do around them:
   ignores it (replies SSH2_MSG_UNIMPLEMENTED) or, under strict KEX, ends the connection;
 * a handler that receives a message which is not exactly one SSH string of exactly the expected
   size ends the connection;
-* the INIT handler encapsulates only if the ML-KEM-768 public key passes the FIPS 203 check.
+* the INIT handler encapsulates only if the ML-KEM-768 public key in THAT message passes the
+  FIPS 203 check. (Until 6 Dec 2026 the model carried one flag per connection; differential
+  fuzzing found a non-strict case it got wrong: an early, ignored INIT with a bad key followed by
+  a good one. The flag now belongs to each message.)
 
 `AMsg` abstracts a message to the three facts the code branches on. `classify` (below) derives
 them from what is actually on the wire, and the executable model uses `classify`.
@@ -36,6 +39,8 @@ structure AMsg where
   exact : Bool
   /-- the packet's length field exceeds PACKET_MAX_SIZE -/
   big   : Bool
+  /-- INIT only: the ML-KEM-768 public key in this message passes the FIPS 203 modulus check -/
+  kemOk : Bool
   deriving DecidableEq, Repr, Inhabited
 
 structure St where
@@ -43,11 +48,9 @@ structure St where
   /-- bytes held in kex->trissh_parts -/
   buffered : Nat
   strict   : Bool
-  /-- the ML-KEM-768 public key in INIT passes the FIPS 203 modulus check -/
-  mlkemOk  : Bool
   deriving DecidableEq, Repr, Inhabited
 
-def St.init (strict mlkemOk : Bool) : St := ⟨.awaitPart1, 0, strict, mlkemOk⟩
+def St.init (strict : Bool) : St := ⟨.awaitPart1, 0, strict⟩
 
 /-- fatal error: the connection ends and kex->trissh_parts is freed -/
 def kill (s : St) : St := { s with phase := .dead, buffered := 0 }
@@ -73,7 +76,7 @@ def stepP2 (s : St) (m : AMsg) : St :=
 
 def stepInit (s : St) (m : AMsg) : St :=
   match m.kind with
-  | .init => if m.exact && s.buffered == mcePk && s.mlkemOk then finish s else kill s
+  | .init => if m.exact && s.buffered == mcePk && m.kemOk then finish s else kill s
   | _ => unexpected s
 
 def step (s : St) (m : AMsg) : St :=
@@ -116,14 +119,14 @@ def Inv (s : St) : Prop :=
   (s.phase = .awaitPart2 → s.buffered = partLen) ∧
   (s.phase = .awaitInit → s.buffered = mcePk)
 
-theorem init_inv (a b : Bool) : Inv (St.init a b) := by
+theorem init_inv (a : Bool) : Inv (St.init a) := by
   simp [Inv, St.init]
 
 theorem step_inv (s : St) (m : AMsg) (h : Inv s) : Inv (step s m) := by
-  obtain ⟨phase, buf, strict, ok⟩ := s
-  obtain ⟨kind, exact, big⟩ := m
+  obtain ⟨phase, buf, strict⟩ := s
+  obtain ⟨kind, exact, big, ok⟩ := m
   simp only [Inv] at h ⊢
-  cases phase <;> cases kind <;> cases exact <;> cases big <;> cases strict <;>
+  cases phase <;> cases kind <;> cases exact <;> cases big <;> cases strict <;> cases ok <;>
     simp_all [step, stepP1, stepP2, stepInit, kill, finish, unexpected, partLen, mcePk] <;>
     (try split) <;> simp_all <;> omega
 
@@ -133,36 +136,36 @@ theorem run_inv (s : St) (ms : List AMsg) (h : Inv s) : Inv (run s ms) := by
   | cons m ms ih => exact ih _ (step_inv s m h)
 
 /-- No input sequence makes the server hold more than one McEliece public key of pieces. -/
-theorem buffer_bounded (strict ok : Bool) (ms : List AMsg) :
-    (run (St.init strict ok) ms).buffered ≤ mcePk :=
-  (run_inv _ ms (init_inv strict ok)).1
+theorem buffer_bounded (strict : Bool) (ms : List AMsg) :
+    (run (St.init strict) ms).buffered ≤ mcePk :=
+  (run_inv _ ms (init_inv strict)).1
 
 /-! ## Under strict KEX the server replies exactly for PART1, PART2, INIT -/
 
 def v1 (m : AMsg) : Bool := m.kind == .part1 && m.exact && !m.big
 def v2 (m : AMsg) : Bool := m.kind == .part2 && m.exact && !m.big
-def vI (m : AMsg) : Bool := m.kind == .init && m.exact && !m.big
+def vI (m : AMsg) : Bool := m.kind == .init && m.exact && !m.big && m.kemOk
 
 theorem strict_p1 (m : AMsg) :
-    step ⟨.awaitPart1, 0, true, true⟩ m =
-      if v1 m then ⟨.awaitPart2, partLen, true, true⟩ else kill ⟨.awaitPart1, 0, true, true⟩ := by
-  obtain ⟨kind, exact, big⟩ := m
-  cases kind <;> cases exact <;> cases big <;> rfl
+    step ⟨.awaitPart1, 0, true⟩ m =
+      if v1 m then ⟨.awaitPart2, partLen, true⟩ else kill ⟨.awaitPart1, 0, true⟩ := by
+  obtain ⟨kind, exact, big, ok⟩ := m
+  cases kind <;> cases exact <;> cases big <;> cases ok <;> rfl
 
 theorem strict_p2 (m : AMsg) :
-    step ⟨.awaitPart2, partLen, true, true⟩ m =
-      if v2 m then ⟨.awaitInit, mcePk, true, true⟩ else kill ⟨.awaitPart2, partLen, true, true⟩ := by
-  obtain ⟨kind, exact, big⟩ := m
-  cases kind <;> cases exact <;> cases big <;> rfl
+    step ⟨.awaitPart2, partLen, true⟩ m =
+      if v2 m then ⟨.awaitInit, mcePk, true⟩ else kill ⟨.awaitPart2, partLen, true⟩ := by
+  obtain ⟨kind, exact, big, ok⟩ := m
+  cases kind <;> cases exact <;> cases big <;> cases ok <;> rfl
 
 theorem strict_init (m : AMsg) :
-    step ⟨.awaitInit, mcePk, true, true⟩ m =
-      if vI m then finish ⟨.awaitInit, mcePk, true, true⟩ else kill ⟨.awaitInit, mcePk, true, true⟩ := by
-  obtain ⟨kind, exact, big⟩ := m
-  cases kind <;> cases exact <;> cases big <;> rfl
+    step ⟨.awaitInit, mcePk, true⟩ m =
+      if vI m then finish ⟨.awaitInit, mcePk, true⟩ else kill ⟨.awaitInit, mcePk, true⟩ := by
+  obtain ⟨kind, exact, big, ok⟩ := m
+  cases kind <;> cases exact <;> cases big <;> cases ok <;> rfl
 
 theorem strict_reply_iff (ms : List AMsg) :
-    (run (St.init true true) ms).phase = .replied ↔
+    (run (St.init true) ms).phase = .replied ↔
       ∃ a b c rest, ms = a :: b :: c :: rest ∧ v1 a = true ∧ v2 b = true ∧ vI c = true := by
   rcases ms with _ | ⟨a, _ | ⟨b, _ | ⟨c, rest⟩⟩⟩
   · constructor
@@ -221,8 +224,8 @@ def armed : Phase → Option Kind
 theorem nonstrict_unexpected_is_noop (s : St) (m : AMsg)
     (hs : s.strict = false) (hb : m.big = false) (hk : armed s.phase ≠ some m.kind) :
     step s m = s := by
-  obtain ⟨phase, buf, strict, ok⟩ := s
-  obtain ⟨kind, exact, big⟩ := m
+  obtain ⟨phase, buf, strict⟩ := s
+  obtain ⟨kind, exact, big, ok⟩ := m
   simp only at hs hb hk
   subst hs; subst hb
   cases phase <;> cases kind <;> simp_all [step, stepP1, stepP2, stepInit, unexpected, armed]
@@ -231,8 +234,8 @@ theorem nonstrict_unexpected_is_noop (s : St) (m : AMsg)
 theorem strict_unexpected_kills (s : St) (m : AMsg)
     (hs : s.strict = true) (hk : armed s.phase ≠ some m.kind) (hp : armed s.phase ≠ none) :
     (step s m).phase = .dead := by
-  obtain ⟨phase, buf, strict, ok⟩ := s
-  obtain ⟨kind, exact, big⟩ := m
+  obtain ⟨phase, buf, strict⟩ := s
+  obtain ⟨kind, exact, big, ok⟩ := m
   simp only at hs hk hp
   subst hs
   cases phase <;> cases kind <;> cases big <;> simp_all [step, stepP1, stepP2, stepInit, unexpected, kill, armed]
@@ -251,15 +254,16 @@ def kindOf (ty : Nat) : Kind :=
 /-- `ty`: message type. `payload`: bytes after the type byte. `declared`: the big-endian value of
     the first four payload bytes, if there are four. `sshpkt_get_string_direct` followed by
     `sshpkt_get_end` succeeds exactly when declared = payload - 4. -/
-def classify (ty payload : Nat) (declared : Option Nat) : AMsg :=
+def classify (ty payload : Nat) (declared : Option Nat) (kemOk : Bool := true) : AMsg :=
   let k := kindOf ty
   { kind := k
     exact := k != .other && declared == some (needFor k) && payload == needFor k + 4
-    big := decide (packLen (payload + 1) > packetMax) }
+    big := decide (packLen (payload + 1) > packetMax)
+    kemOk := kemOk }
 
 /-- A message that is exactly right is never too big for a packet. -/
-theorem exact_not_big (ty payload : Nat) (d : Option Nat)
-    (h : (classify ty payload d).exact = true) : (classify ty payload d).big = false := by
+theorem exact_not_big (ty payload : Nat) (d : Option Nat) (k : Bool)
+    (h : (classify ty payload d k).exact = true) : (classify ty payload d k).big = false := by
   unfold classify at *
   simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, beq_iff_eq] at h
   obtain ⟨⟨hk, _⟩, hp⟩ := h
