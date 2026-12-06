@@ -1,0 +1,10 @@
+name = "trissh_formal"
+version = "0.1.0"
+defaultTargets = ["TrisshFormal", "trissh_model"]
+
+[[lean_lib]]
+name = "TrisshFormal"
+
+[[lean_exe]]
+name = "trissh_model"
+root = "Main"
