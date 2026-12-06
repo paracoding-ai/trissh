@@ -1,6 +1,7 @@
 # trissh
 
-*Pronounced "Trish". As in: `trissh to server xyz`.*
+*Pronounced "Trish".* trissh is the name of the fork; there is no `trissh` command. It builds the usual
+OpenSSH programs (`ssh`, `sshd`, `ssh-keygen` and the rest), so you still type `ssh you@server`.
 
 trissh is a fork of [OpenSSH portable](https://github.com/openssh/openssh-portable)
 that makes both halves of SSH depend on **three unrelated families of mathematics**
@@ -259,7 +260,7 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
   three-family exchange negotiated by default, data intact across repeated rekeys,
   fallback to upstream's exchange, login through `ssh-agent`, refusal of an
   unauthorized key and of a wrong host key, `ssh-keyscan`, tripod CA host and user
-  certificates, and a stock OpenSSH 9.6 client connecting to a trissh server.
+  certificates, and a stock OpenSSH 9.6 client connecting to an `sshd` built from trissh.
 - **Upstream unit tests** (`make unit`): every suite passes. The key exchange suite
   grows from 332 to 365 tests with the new exchange included.
 - **Upstream regress tests** (`make tests LTESTS="kextype rekey keytype keyscan"`):

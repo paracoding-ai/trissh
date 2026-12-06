@@ -14,7 +14,11 @@ OpenSSH.
 
 ```sh
 ssh-keygen -t tripod          # ~/.ssh/id_tripod
+ssh you@server                # same programs, same commands
 ```
+
+There is no `trissh` command: the fork builds the usual OpenSSH programs (`ssh`, `sshd`,
+`ssh-keygen` and the rest).
 
 ## How trissh has been tested
 
