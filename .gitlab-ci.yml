@@ -20,6 +20,10 @@ build:test:
     - make -j"$(nproc)"
     - make install-nokeys DESTDIR="$CI_PROJECT_DIR/_stage"
     - make unit
+    - make -f Makefile -f regress/misc/trissh-vectors/vectors.mk trissh-vectors
+    - regress/misc/trissh-vectors/trissh-vectors > /tmp/trissh-vectors-$CI_JOB_ID.json
+    - python3 regress/misc/trissh-vectors/crosscheck.py /tmp/trissh-vectors-$CI_JOB_ID.json
+    - python3 regress/misc/trissh-vectors/crosscheck.py regress/misc/trissh-vectors/vectors.json
     - make t-exec LTESTS="kextype rekey keytype keyscan"
     - STOCK_SSH=/usr/bin/ssh regress/trissh-tests.sh "$CI_PROJECT_DIR/_stage$PREFIX" "$((20000 + CI_JOB_ID % 10000))"
     - tar -C _stage -czf "trissh-$CI_COMMIT_SHA.tar.gz" opt/trissh
