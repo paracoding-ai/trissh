@@ -217,6 +217,15 @@ check(int ok, const char *what)
 /* ---- key exchange ---- */
 
 static void
+x25519_base(uint8_t out[32], const uint8_t scalar[32])
+{
+	static const uint8_t basepoint[32] = { 9 };
+
+	if (crypto_scalarmult_curve25519(out, scalar, basepoint) != 0)
+		fatal("X25519");
+}
+
+static void
 kex_vectors(void)
 {
 	struct kex ck, sk;
@@ -273,14 +282,14 @@ kex_vectors(void)
 	    "ML-KEM keygen");
 	check(memcmp(pk_l, C + MCE_PK, sizeof(pk_l)) == 0,
 	    "ML-KEM public key from d||z");
-	crypto_scalarmult_curve25519_base(q, r_xc->data);
+	x25519_base(q, r_xc->data);
 	check(memcmp(q, C + MCE_PK + sizeof(pk_l), 32) == 0,
 	    "X25519 client public key from its scalar");
 	check(crypto_kem_mlkem768_enc_seeded(ct_l, k_l, pk_l, r_m->data) == 0,
 	    "ML-KEM encaps");
 	check(memcmp(ct_l, S + MCE_CT, sizeof(ct_l)) == 0,
 	    "ML-KEM ciphertext from m");
-	crypto_scalarmult_curve25519_base(q, r_xs->data);
+	x25519_base(q, r_xs->data);
 	check(memcmp(q, S + MCE_CT + sizeof(ct_l), 32) == 0,
 	    "X25519 server public key from its scalar");
 	check(PQCLEAN_MCELIECE348864F_CLEAN_crypto_kem_dec(k_m, S,
