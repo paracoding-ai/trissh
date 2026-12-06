@@ -1,6 +1,6 @@
 # Security Policy
 
-trissh is an experimental fork of OpenSSH portable. It adds a post-quantum
+trissh is a fork of OpenSSH portable. It adds a post-quantum
 key exchange (`mceliece348864-mlkem768-x25519-sha512@paracoding.ai`) and the
 tripod composite signature (`ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai`).
 It has had our own review and testing ([TESTING.md](TESTING.md)), not an
@@ -36,5 +36,6 @@ your permission.
 
 ## Supported versions
 
-trissh has no releases yet. Only the latest commit on `master` is
-supported; fixes land there.
+The current release is trissh 1.0 (tag `v10.6-1`). Security fixes land on
+`master` first and go out in the next release. Only the latest release and
+`master` are supported.
