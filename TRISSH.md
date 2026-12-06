@@ -344,8 +344,8 @@ The tools are in [regress/lab](regress/lab) and every run is in
 
 ## Status and caveats
 
-- **Our own review, not an independent audit.** trissh 1.0 (tag `v10.6-1`) is the
-  first release ([release notes](releases/v10.6-1.md)). The components are published, long-studied
+- **Our own review, not an independent audit.** trissh 1.0 (tag `10.6p2-t1.0`) is the
+  first release ([release notes](releases/10.6p2-t1.0.md)). The components are published, long-studied
   schemes and the constructions follow existing OpenSSH and IETF patterns, but
   these particular combinations, labels and encodings are new. Do not rely on
   trissh as your only way into a machine.

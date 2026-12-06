@@ -118,8 +118,8 @@ below, the Lean proofs, and model-versus-server fuzzing. Any failure stops it.
   Our deployment now keeps Ubuntu's sshd from starting while trissh is selected.
 
 **Read [TRISSH.md](TRISSH.md)** for the constructions, wire formats, costs, full test
-results and caveats. **trissh 1.0** (tag `v10.6-1`, built on OpenSSH 10.6) is the first
-release: [release notes](releases/v10.6-1.md). The review behind it is our own, not an
+results and caveats. **trissh 1.0** (tag `10.6p2-t1.0`, built on OpenSSH 10.6p2) is the first
+release: [release notes](releases/10.6p2-t1.0.md). The review behind it is our own, not an
 independent audit. Everything below this section is upstream OpenSSH's own README.
 
 **Reporting trissh issues:** [open an issue here](../../issues). For security
