@@ -31,10 +31,10 @@ theorem mpint_zero_prefix (h : Nat) (t : List Nat) (hh : h < 128) (hlen : (h :: 
   have h1 : ¬ (0 ≥ 128) := by omega
   have h2 : ¬ (h ≥ 128) := by omega
   simp only [List.length_cons] at hlen
-  simp only [h1, h2, if_false, List.length_cons]
+  simp only [h1, h2, ite_false, List.length_cons]
   have h3 : ¬ (t.length + 1 + 1 > 2049 ∨ (t.length + 1 + 1 = 2049 ∧ (0 : Nat) ≠ 0)) := by omega
   have h4 : ¬ (t.length + 1 > 2049 ∨ (t.length + 1 = 2049 ∧ h ≠ 0)) := by omega
-  simp only [h3, h4, if_false]
+  simp only [h3, h4, ite_false]
   simp [List.dropWhile]
 
 /-- minimal big-endian bytes -/
@@ -55,11 +55,22 @@ def decodeMpintStrict (b : List Nat) : Option Nat :=
   | some n => if encodeMpint n = b then some n else none
   | none => none
 
+theorem strict_spec (b : List Nat) (n : Nat) (h : decodeMpintStrict b = some n) :
+    encodeMpint n = b := by
+  unfold decodeMpintStrict at h
+  split at h
+  · rename_i m _
+    by_cases he : encodeMpint m = b
+    · rw [if_pos he] at h
+      cases h
+      exact he
+    · rw [if_neg he] at h
+      cases h
+  · cases h
+
 /-- With the strict decoder, a value has exactly one accepted encoding. -/
 theorem strict_canonical (a b : List Nat) (n : Nat)
     (ha : decodeMpintStrict a = some n) (hb : decodeMpintStrict b = some n) : a = b := by
-  unfold decodeMpintStrict at ha hb
-  split at ha <;> split at hb <;> simp_all
-  split at ha <;> split at hb <;> simp_all
+  rw [← strict_spec a n ha, ← strict_spec b n hb]
 
 end Trissh

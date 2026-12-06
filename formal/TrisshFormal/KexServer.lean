@@ -164,29 +164,51 @@ theorem strict_init (m : AMsg) :
 theorem strict_reply_iff (ms : List AMsg) :
     (run (St.init true true) ms).phase = .replied ↔
       ∃ a b c rest, ms = a :: b :: c :: rest ∧ v1 a = true ∧ v2 b = true ∧ vI c = true := by
-  match ms with
-  | [] => simp [St.init]
-  | [a] =>
-    simp only [run_cons, run_nil, St.init, strict_p1]
-    split <;> simp [kill]
-  | [a, b] =>
-    simp only [run_cons, run_nil, St.init, strict_p1]
-    split
-    · simp only [strict_p2]; split <;> simp [kill]
-    · simp [kill]
-  | a :: b :: c :: rest =>
-    simp only [run_cons, St.init, strict_p1]
-    split
-    · rename_i h1
-      simp only [strict_p2]
-      split
-      · rename_i h2
-        simp only [strict_init]
-        split
-        · rename_i h3; simp [finish, h1, h2, h3]
-        · rename_i h3; simp [kill, h3]
-      · rename_i h2; simp [kill, h2]
-    · rename_i h1; simp [kill, h1]
+  rcases ms with _ | ⟨a, _ | ⟨b, _ | ⟨c, rest⟩⟩⟩
+  · constructor
+    · intro h; simp [St.init] at h
+    · rintro ⟨a', b', c', rest', heq, -⟩; simp at heq
+  · rw [run_cons, run_nil, St.init, strict_p1]
+    constructor
+    · intro h; split at h <;> simp [kill] at h
+    · rintro ⟨a', b', c', rest', heq, -⟩; simp at heq
+  · rw [run_cons, St.init, strict_p1]
+    constructor
+    · intro h
+      by_cases h1 : v1 a = true
+      · rw [if_pos h1, run_cons, run_nil, strict_p2] at h
+        split at h <;> simp [kill] at h
+      · rw [if_neg h1, run_kill] at h; simp [kill] at h
+    · rintro ⟨a', b', c', rest', heq, -⟩; simp at heq
+  · rw [run_cons, St.init, strict_p1]
+    by_cases h1 : v1 a = true
+    · rw [if_pos h1, run_cons, strict_p2]
+      by_cases h2 : v2 b = true
+      · rw [if_pos h2, run_cons, strict_init]
+        by_cases h3 : vI c = true
+        · rw [if_pos h3, run_finish]
+          exact ⟨fun _ => ⟨a, b, c, rest, rfl, h1, h2, h3⟩, fun _ => rfl⟩
+        · rw [if_neg h3, run_kill]
+          constructor
+          · intro h; simp [kill] at h
+          · rintro ⟨a', b', c', rest', heq, _, _, hc⟩
+            simp only [List.cons.injEq] at heq
+            obtain ⟨rfl, rfl, rfl, rfl⟩ := heq
+            exact absurd hc h3
+      · rw [if_neg h2, run_kill]
+        constructor
+        · intro h; simp [kill] at h
+        · rintro ⟨a', b', c', rest', heq, _, hb, _⟩
+          simp only [List.cons.injEq] at heq
+          obtain ⟨rfl, rfl, rfl, rfl⟩ := heq
+          exact absurd hb h2
+    · rw [if_neg h1, run_kill]
+      constructor
+      · intro h; simp [kill] at h
+      · rintro ⟨a', b', c', rest', heq, ha, _, _⟩
+        simp only [List.cons.injEq] at heq
+        obtain ⟨rfl, rfl, rfl, rfl⟩ := heq
+        exact absurd ha h1
 
 /-! ## Without strict KEX, an unexpected message changes nothing -/
 
