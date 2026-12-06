@@ -68,7 +68,7 @@ def overview():
     L, R = 242, 958
     s.text(280, 160, "1   Key exchange: agree on a secret session key", 18, 750)
     s.line(L, 196, R, 196, INK, "ink")
-    s.text(600, 186, "public keys from all three (262 KB, sent as PART1, PART2, INIT)", 13.5, 500, MUTED, "middle")
+    s.text(600, 186, "public keys from all three (262 KB: eight McEliece key pieces, then INIT)", 13.5, 500, MUTED, "middle")
     chips = [(280, "curve", "X25519", "elliptic curve"), (493, "lattice", "ML-KEM-768", "lattice (FIPS 203)"), (706, "code", "Classic McEliece", "code-based (348864)")]
     for x, f, n, sub in chips:
         s.chip(x, 218, 214 - 14, 62, f, n, sub)
@@ -165,9 +165,13 @@ def kex():
                        ("Classic McEliece (78 ms)", FAM["code"][0], 600),
                        ("ML-KEM-768", FAM["lattice"][0], 600),
                        ("X25519", FAM["curve"][0], 600)])
-    msgs = [(350, "code", "PART1 (32)", "McEliece public key, first half", "exactly 130,560 bytes"),
-            (416, "code", "PART2 (33)", "McEliece public key, second half", "exactly 130,560 bytes"),
-            (482, None, "INIT (30)", "ML-KEM-768 key 1,184 + X25519 key 32", "exactly 1,216 bytes")]
+    c = FAM["code"][0]
+    for i in range(8):
+        s.line(C + 2, 340 + 13 * i, V - 4, 340 + 13 * i, c, "code", 2)
+    s.text(C + 24, 330, "PK_PART (32) x 8", 14.5, 750, c)
+    s.text(C + 170, 330, "McEliece public key, in eight pieces", 14, 500, INK)
+    s.text(V - 24, 330, "exactly 32,640 bytes each", 14, 600, MUTED, "end")
+    msgs = [(482, None, "INIT (30)", "ML-KEM-768 key 1,184 + X25519 key 32", "exactly 1,216 bytes")]
     for y, f, tag, what, size in msgs:
         c = FAM[f][0] if f else INK
         s.line(C + 2, y, V - 4, y, c, f or "ink", 2.5)
@@ -183,9 +187,9 @@ def kex():
                        ("K = SHA-512(three secrets)", INK, 700),
                        ("Sign the exchange hash with", INK, 400),
                        ("the tripod host key", INK, 400)])
-    note(600, 552, 360, [("Why two pieces?", INK, 700),
-                         ("The client's keys total 262,336 bytes,", MUTED, 400),
-                         ("one SSH packet carries at most 262,144.", MUTED, 400),
+    note(600, 552, 360, [("Why eight pieces?", INK, 700),
+                         ("The McEliece key is 261,120 bytes; every", MUTED, 400),
+                         ("SSH peer must accept 32,768-byte messages.", MUTED, 400),
                          ("Sizes are fixed by the algorithm name:", MUTED, 400),
                          ("no lengths or offsets are negotiated.", MUTED, 400)])
     y = 830

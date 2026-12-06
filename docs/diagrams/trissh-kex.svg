@@ -16,14 +16,17 @@
 <text x="51.0" y="238" font-size="14" font-weight="600" fill="#d06a10" text-anchor="start">Classic McEliece (78 ms)</text>
 <text x="51.0" y="260" font-size="14" font-weight="600" fill="#0d9467" text-anchor="start">ML-KEM-768</text>
 <text x="51.0" y="282" font-size="14" font-weight="600" fill="#2563eb" text-anchor="start">X25519</text>
-<line x1="202" y1="350" x2="996" y2="350" stroke="#d06a10" stroke-width="2.5" marker-end="url(#acode)"/>
-<text x="224" y="340" font-size="14.5" font-weight="750" fill="#d06a10" text-anchor="start">PART1 (32)</text>
-<text x="330" y="340" font-size="14" font-weight="500" fill="#14181f" text-anchor="start">McEliece public key, first half</text>
-<text x="976" y="340" font-size="14" font-weight="600" fill="#5b6472" text-anchor="end">exactly 130,560 bytes</text>
-<line x1="202" y1="416" x2="996" y2="416" stroke="#d06a10" stroke-width="2.5" marker-end="url(#acode)"/>
-<text x="224" y="406" font-size="14.5" font-weight="750" fill="#d06a10" text-anchor="start">PART2 (33)</text>
-<text x="330" y="406" font-size="14" font-weight="500" fill="#14181f" text-anchor="start">McEliece public key, second half</text>
-<text x="976" y="406" font-size="14" font-weight="600" fill="#5b6472" text-anchor="end">exactly 130,560 bytes</text>
+<line x1="202" y1="340" x2="996" y2="340" stroke="#d06a10" stroke-width="2" marker-end="url(#acode)"/>
+<line x1="202" y1="353" x2="996" y2="353" stroke="#d06a10" stroke-width="2" marker-end="url(#acode)"/>
+<line x1="202" y1="366" x2="996" y2="366" stroke="#d06a10" stroke-width="2" marker-end="url(#acode)"/>
+<line x1="202" y1="379" x2="996" y2="379" stroke="#d06a10" stroke-width="2" marker-end="url(#acode)"/>
+<line x1="202" y1="392" x2="996" y2="392" stroke="#d06a10" stroke-width="2" marker-end="url(#acode)"/>
+<line x1="202" y1="405" x2="996" y2="405" stroke="#d06a10" stroke-width="2" marker-end="url(#acode)"/>
+<line x1="202" y1="418" x2="996" y2="418" stroke="#d06a10" stroke-width="2" marker-end="url(#acode)"/>
+<line x1="202" y1="431" x2="996" y2="431" stroke="#d06a10" stroke-width="2" marker-end="url(#acode)"/>
+<text x="224" y="330" font-size="14.5" font-weight="750" fill="#d06a10" text-anchor="start">PK_PART (32) x 8</text>
+<text x="370" y="330" font-size="14" font-weight="500" fill="#14181f" text-anchor="start">McEliece public key, in eight pieces</text>
+<text x="976" y="330" font-size="14" font-weight="600" fill="#5b6472" text-anchor="end">exactly 32,640 bytes each</text>
 <line x1="202" y1="482" x2="996" y2="482" stroke="#14181f" stroke-width="2.5" marker-end="url(#aink)"/>
 <text x="224" y="472" font-size="14.5" font-weight="750" fill="#14181f" text-anchor="start">INIT (30)</text>
 <text x="330" y="472" font-size="14" font-weight="500" fill="#14181f" text-anchor="start">ML-KEM-768 key 1,184 + X25519 key 32</text>
@@ -40,9 +43,9 @@
 <text x="851.0" y="750" font-size="14" font-weight="400" fill="#14181f" text-anchor="start">Sign the exchange hash with</text>
 <text x="851.0" y="772" font-size="14" font-weight="400" fill="#14181f" text-anchor="start">the tripod host key</text>
 <rect x="420.0" y="552" width="360" height="134" rx="10" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
-<text x="436.0" y="582" font-size="14" font-weight="700" fill="#14181f" text-anchor="start">Why two pieces?</text>
-<text x="436.0" y="604" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">The client's keys total 262,336 bytes,</text>
-<text x="436.0" y="626" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">one SSH packet carries at most 262,144.</text>
+<text x="436.0" y="582" font-size="14" font-weight="700" fill="#14181f" text-anchor="start">Why eight pieces?</text>
+<text x="436.0" y="604" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">The McEliece key is 261,120 bytes; every</text>
+<text x="436.0" y="626" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">SSH peer must accept 32,768-byte messages.</text>
 <text x="436.0" y="648" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">Sizes are fixed by the algorithm name:</text>
 <text x="436.0" y="670" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">no lengths or offsets are negotiated.</text>
 <line x1="998" y1="830" x2="204" y2="830" stroke="#14181f" stroke-width="2.5" marker-end="url(#aink)"/>

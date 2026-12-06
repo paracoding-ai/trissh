@@ -17,10 +17,12 @@ import sys
 import time
 
 KEX = b"mceliece348864-mlkem768-x25519-sha512@paracoding.ai"
-PART = 130560
+PART = 32640          # one of eight McEliece key pieces
+NPARTS = 8
+OLD_PART = 130560     # the earlier two-piece format, now refused
 SMALL = 1216
 MSG_DISCONNECT, MSG_UNIMPLEMENTED, MSG_KEXINIT = 1, 3, 20
-MSG_INIT, MSG_REPLY, MSG_PART1, MSG_PART2 = 30, 31, 32, 33
+MSG_INIT, MSG_REPLY, MSG_PART, MSG_OLD_PART2 = 30, 31, 32, 33
 
 
 def sshstr(b):
@@ -93,8 +95,12 @@ def msg(t, body):
     return packet(bytes([t]) + body)
 
 
-def half(n=PART):
+def piece(n=PART):
     return sshstr(os.urandom(n))
+
+
+def pieces(k=NPARTS):
+    return [msg(MSG_PART, piece()) for _ in range(k)]
 
 
 def small(n=SMALL):
@@ -105,34 +111,25 @@ CASES = [
     # name, strict, list of raw packets
     ("INIT before any piece", False, [msg(MSG_INIT, small())]),
     ("INIT before any piece (strict kex)", True, [msg(MSG_INIT, small())]),
-    ("PART2 before PART1", False,
-     [msg(MSG_PART2, half()), msg(MSG_PART1, half()), msg(MSG_INIT, small())]),
-    ("PART1 one byte short", False, [msg(MSG_PART1, half(PART - 1))]),
-    ("PART1 one byte long", False, [msg(MSG_PART1, half(PART + 1))]),
-    ("PART1 empty", False, [msg(MSG_PART1, half(0))]),
-    ("PART1 with trailing data", False, [msg(MSG_PART1, half() + b"\x00")]),
-    ("PART1 length field lies (claims more than sent)", False,
-     [msg(MSG_PART1, struct.pack(">I", PART) + os.urandom(100))]),
-    ("PART1 sent twice", False,
-     [msg(MSG_PART1, half()), msg(MSG_PART1, half()), msg(MSG_PART2, half()),
-      msg(MSG_INIT, small())]),
-    ("PART2 one byte short", False,
-     [msg(MSG_PART1, half()), msg(MSG_PART2, half(PART - 1))]),
-    ("PART2 sent twice", False,
-     [msg(MSG_PART1, half()), msg(MSG_PART2, half()), msg(MSG_PART2, half()),
-      msg(MSG_INIT, small())]),
-    ("INIT one byte short", False,
-     [msg(MSG_PART1, half()), msg(MSG_PART2, half()),
-      msg(MSG_INIT, small(SMALL - 1))]),
-    ("INIT one byte long", False,
-     [msg(MSG_PART1, half()), msg(MSG_PART2, half()),
-      msg(MSG_INIT, small(SMALL + 1))]),
+    ("INIT after seven pieces", False, pieces(7) + [msg(MSG_INIT, small())]),
+    ("INIT after seven pieces (strict kex)", True, pieces(7) + [msg(MSG_INIT, small())]),
+    ("first piece one byte short", False, [msg(MSG_PART, piece(PART - 1))]),
+    ("first piece one byte long", False, [msg(MSG_PART, piece(PART + 1))]),
+    ("first piece empty", False, [msg(MSG_PART, piece(0))]),
+    ("first piece with trailing data", False, [msg(MSG_PART, piece() + b"\x00")]),
+    ("piece length field lies (claims more than sent)", False,
+     [msg(MSG_PART, struct.pack(">I", PART) + os.urandom(100))]),
+    ("fifth piece one byte short", False, pieces(4) + [msg(MSG_PART, piece(PART - 1))]),
+    ("nine pieces, then INIT", False, pieces(9) + [msg(MSG_INIT, small())]),
+    ("nine pieces (strict kex)", True, pieces(9)),
+    ("INIT one byte short", False, pieces() + [msg(MSG_INIT, small(SMALL - 1))]),
+    ("INIT one byte long", False, pieces() + [msg(MSG_INIT, small(SMALL + 1))]),
     ("INIT carrying the whole 262336-byte key (oversized packet)", False,
-     [msg(MSG_INIT, sshstr(os.urandom(2 * PART + SMALL)))]),
-    ("pieces in order but INIT skipped, PART1 again", False,
-     [msg(MSG_PART1, half()), msg(MSG_PART2, half()), msg(MSG_PART1, half())]),
-    ("right sizes, garbage ML-KEM/X25519 keys", False,
-     [msg(MSG_PART1, half()), msg(MSG_PART2, half()), msg(MSG_INIT, small())]),
+     [msg(MSG_INIT, sshstr(os.urandom(NPARTS * PART + SMALL)))]),
+    ("old two-piece format (130560-byte pieces as 32 and 33)", False,
+     [msg(MSG_PART, piece(OLD_PART)), msg(MSG_OLD_PART2, piece(OLD_PART)), msg(MSG_INIT, small())]),
+    ("pieces in order, INIT skipped, a ninth piece", False, pieces() + [msg(MSG_PART, piece())]),
+    ("right sizes, garbage ML-KEM/X25519 keys", False, pieces() + [msg(MSG_INIT, small())]),
 ]
 
 
@@ -140,18 +137,18 @@ def main():
     host, port, log = sys.argv[1], int(sys.argv[2]), sys.argv[3]
     failed = 0
 
-    # Positive control for the state machine: two well-sized pieces move the
+    # Positive control for the state machine: eight well-sized pieces move the
     # server to "expecting SSH2_MSG_KEX_ECDH_INIT".
     before = open(log, errors="replace").read().count(
         "expecting SSH2_MSG_KEX_ECDH_INIT")
     s = connect(host, port)
-    s.sendall(msg(MSG_PART1, half()) + msg(MSG_PART2, half()))
+    s.sendall(b"".join(pieces()))
     time.sleep(1.0)
     after = open(log, errors="replace").read().count(
         "expecting SSH2_MSG_KEX_ECDH_INIT")
     s.close()
     if after == before + 1:
-        print("ok   two well-sized pieces are accepted and INIT is expected next")
+        print("ok   eight well-sized pieces are accepted and INIT is expected next")
     else:
         print("FAIL positive control (server did not reach INIT state)")
         failed += 1

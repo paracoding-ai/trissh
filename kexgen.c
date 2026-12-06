@@ -97,37 +97,33 @@ kex_gen_hash(
 
 /*
  * trissh three-family kex: the client's public key blob (McEliece 261120
- * bytes, then ML-KEM-768 and X25519) is larger than an SSH packet. Send it
- * as exactly three messages, each carrying one fixed-size string:
+ * bytes, then ML-KEM-768 and X25519) is larger than the 32768-byte payload
+ * RFC 4253 6.1 requires every peer to accept. Send it as:
  *
- *   SSH2_MSG_KEX_TRISSH_PART1   first half of the McEliece public key
- *   SSH2_MSG_KEX_TRISSH_PART2   second half of the McEliece public key
- *   SSH2_MSG_KEX_ECDH_INIT      ML-KEM-768 and X25519 public keys
+ *   SSH2_MSG_KEX_MCELIECE_PK_PART x 8   the McEliece public key, 32640 bytes each
+ *   SSH2_MSG_KEX_ECDH_INIT              ML-KEM-768 and X25519 public keys
  *
- * There is no count or offset on the wire; the sizes are fixed by the
- * algorithm name.
+ * There is no count or offset on the wire; the number, sizes and order of the
+ * pieces are fixed by the algorithm name (see TRISSH.md).
  */
 static int
 kex_gen_client_send_trissh(struct ssh *ssh)
 {
 	struct kex *kex = ssh->kex;
 	const u_char *p;
-	int r;
+	int i, r;
 
 	if (kex->client_pub == NULL || sshbuf_len(kex->client_pub) !=
 	    KEX_TRISSH_MCELIECE_PKLEN + KEX_TRISSH_SMALL_LEN)
 		return SSH_ERR_INTERNAL_ERROR;
 	p = sshbuf_ptr(kex->client_pub);
-	if ((r = sshpkt_start(ssh, SSH2_MSG_KEX_TRISSH_PART1)) != 0 ||
-	    (r = sshpkt_put_string(ssh, p, KEX_TRISSH_PART_LEN)) != 0 ||
-	    (r = sshpkt_send(ssh)) != 0)
-		return r;
-	p += KEX_TRISSH_PART_LEN;
-	if ((r = sshpkt_start(ssh, SSH2_MSG_KEX_TRISSH_PART2)) != 0 ||
-	    (r = sshpkt_put_string(ssh, p, KEX_TRISSH_PART_LEN)) != 0 ||
-	    (r = sshpkt_send(ssh)) != 0)
-		return r;
-	p += KEX_TRISSH_PART_LEN;
+	for (i = 0; i < KEX_TRISSH_NPARTS; i++) {
+		if ((r = sshpkt_start(ssh, SSH2_MSG_KEX_MCELIECE_PK_PART)) != 0 ||
+		    (r = sshpkt_put_string(ssh, p, KEX_TRISSH_PART_LEN)) != 0 ||
+		    (r = sshpkt_send(ssh)) != 0)
+			return r;
+		p += KEX_TRISSH_PART_LEN;
+	}
 	if ((r = sshpkt_start(ssh, SSH2_MSG_KEX_ECDH_INIT)) != 0 ||
 	    (r = sshpkt_put_string(ssh, p, KEX_TRISSH_SMALL_LEN)) != 0 ||
 	    (r = sshpkt_send(ssh)) != 0)
@@ -324,11 +320,12 @@ out:
 }
 
 /*
- * trissh three-family kex, server side. The three client messages are
- * accepted in exactly one order, each exactly once and each at exactly its
- * fixed size. At every step only the next expected message has a handler;
- * every other kex message stays on kex_protocol_error. Anything else ends
- * the key exchange.
+ * trissh three-family kex, server side. The client's nine messages are
+ * accepted in exactly one order: eight McEliece key pieces, then INIT, each
+ * at exactly its fixed size. At every step only the next expected message
+ * has a handler: the piece handler is re-armed until the eighth piece and
+ * INIT is armed only after it. Every other kex message stays on
+ * kex_protocol_error. A malformed expected message ends the key exchange.
  */
 static int
 input_kex_trissh_part(int type, uint32_t seq, struct ssh *ssh)
@@ -338,16 +335,14 @@ input_kex_trissh_part(int type, uint32_t seq, struct ssh *ssh)
 	size_t len, have;
 	int r;
 
-	/* This message is accepted once: disarm it before parsing. */
+	/* Disarm before parsing; re-armed below only if more are due. */
 	ssh_dispatch_set(ssh, type, &kex_protocol_error);
 
 	have = kex->trissh_parts == NULL ? 0 : sshbuf_len(kex->trissh_parts);
 	if (kex->kex_type != KEX_KEM_MCELIECE_MLKEM768X25519_SHA512 ||
-	    (type == SSH2_MSG_KEX_TRISSH_PART1 && have != 0) ||
-	    (type == SSH2_MSG_KEX_TRISSH_PART2 &&
-	    have != KEX_TRISSH_PART_LEN) ||
-	    (type != SSH2_MSG_KEX_TRISSH_PART1 &&
-	    type != SSH2_MSG_KEX_TRISSH_PART2)) {
+	    type != SSH2_MSG_KEX_MCELIECE_PK_PART ||
+	    have % KEX_TRISSH_PART_LEN != 0 ||
+	    have >= KEX_TRISSH_MCELIECE_PKLEN) {
 		r = SSH_ERR_PROTOCOL_ERROR;
 		goto fail;
 	}
@@ -365,9 +360,11 @@ input_kex_trissh_part(int type, uint32_t seq, struct ssh *ssh)
 	}
 	if ((r = sshbuf_put(kex->trissh_parts, p, len)) != 0)
 		goto fail;
-	if (type == SSH2_MSG_KEX_TRISSH_PART1) {
-		debug("expecting SSH2_MSG_KEX_TRISSH_PART2");
-		ssh_dispatch_set(ssh, SSH2_MSG_KEX_TRISSH_PART2,
+	if (sshbuf_len(kex->trissh_parts) < KEX_TRISSH_MCELIECE_PKLEN) {
+		debug3("McEliece key piece %zu of %d received",
+		    sshbuf_len(kex->trissh_parts) / KEX_TRISSH_PART_LEN,
+		    KEX_TRISSH_NPARTS);
+		ssh_dispatch_set(ssh, SSH2_MSG_KEX_MCELIECE_PK_PART,
 		    &input_kex_trissh_part);
 	} else {
 		debug("expecting SSH2_MSG_KEX_ECDH_INIT");
@@ -391,8 +388,8 @@ kex_gen_server(struct ssh *ssh)
 	kex->trissh_parts = NULL;
 
 	if (kex->kex_type == KEX_KEM_MCELIECE_MLKEM768X25519_SHA512) {
-		debug("expecting SSH2_MSG_KEX_TRISSH_PART1");
-		ssh_dispatch_set(ssh, SSH2_MSG_KEX_TRISSH_PART1,
+		debug("expecting SSH2_MSG_KEX_MCELIECE_PK_PART");
+		ssh_dispatch_set(ssh, SSH2_MSG_KEX_MCELIECE_PK_PART,
 		    &input_kex_trissh_part);
 		return 0;
 	}
@@ -427,7 +424,7 @@ input_kex_gen_init(int type, uint32_t seq, struct ssh *ssh)
 
 	if (kex->kex_type == KEX_KEM_MCELIECE_MLKEM768X25519_SHA512) {
 		/*
-		 * trissh: the McEliece public key arrived earlier as two
+		 * trissh: the McEliece public key arrived earlier as eight
 		 * pieces. Rebuild the full client blob: pieces, then this
 		 * message's ML-KEM and X25519 keys. The full blob is what
 		 * the exchange hash covers.

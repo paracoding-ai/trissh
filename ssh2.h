@@ -109,9 +109,12 @@
 #define SSH2_MSG_KEX_ECDH_INIT				30
 #define SSH2_MSG_KEX_ECDH_REPLY				31
 
-/* trissh three-family kex: the two halves of the McEliece public key */
-#define SSH2_MSG_KEX_TRISSH_PART1			32
-#define SSH2_MSG_KEX_TRISSH_PART2			33
+/*
+ * trissh three-family kex: one of the eight fixed-size pieces of the client's
+ * McEliece public key (see TRISSH.md). 30-49 are key-exchange-method
+ * specific (RFC 4250 4.1.2).
+ */
+#define SSH2_MSG_KEX_MCELIECE_PK_PART			32
 
 /* transport layer: OpenSSH extensions */
 #define SSH2_MSG_PING					192

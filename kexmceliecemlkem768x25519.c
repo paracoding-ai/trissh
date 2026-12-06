@@ -77,6 +77,13 @@ typedef char trissh_mce_sk_size_check[
 typedef char trissh_small_size_check[
     (MLKEM768_PUBLICKEYBYTES + CURVE25519_SIZE ==
     KEX_TRISSH_SMALL_LEN) ? 1 : -1];
+/* the pieces cover the key exactly, and each piece's payload fits RFC 4253's
+   32768-byte minimum (1 type byte + 4 length bytes + the piece) */
+typedef char trissh_pieces_cover_key_check[
+    (KEX_TRISSH_PART_LEN * KEX_TRISSH_NPARTS ==
+    KEX_TRISSH_MCELIECE_PKLEN) ? 1 : -1];
+typedef char trissh_piece_fits_rfc4253_check[
+    (1 + 4 + KEX_TRISSH_PART_LEN <= 32768) ? 1 : -1];
 
 int
 kex_kem_mceliece_mlkem768x25519_keypair(struct kex *kex)

@@ -132,22 +132,30 @@ K = SHA-512( mceliece_ss[32] ‖ mlkem768_ss[32] ‖ x25519_shared[32] )
 exchange hash that the server's host key signs, so every public key and ciphertext
 is authenticated.
 
-### The client key is sent in two pieces
+### The client key is sent in eight pieces
 
-`C` is 262,336 bytes and an SSH packet may carry at most 262,144, so the McEliece
-public key travels as two fixed-size pieces ahead of the usual message:
+`C` is 262,336 bytes, but RFC 4253 only requires an SSH implementation to accept
+message payloads of up to 32,768 bytes. So the McEliece public key travels as eight
+fixed-size pieces, each inside that limit, ahead of the usual message:
 
 | Message | Number | Contents | Size |
 |---|---|---|---|
-| `SSH2_MSG_KEX_TRISSH_PART1` | 32 | first half of the McEliece public key | exactly 130,560 bytes |
-| `SSH2_MSG_KEX_TRISSH_PART2` | 33 | second half | exactly 130,560 bytes |
+| `SSH2_MSG_KEX_MCELIECE_PK_PART` | 32 | one eighth of the McEliece public key, sent eight times in order | exactly 32,640 bytes each |
 | `SSH2_MSG_KEX_ECDH_INIT` | 30 | ML-KEM-768 and X25519 public keys | exactly 1,216 bytes |
 | `SSH2_MSG_KEX_ECDH_REPLY` | 31 | host key, `S`, signature (server) | `S` is 1,216 bytes |
 
-There is no count, offset or length negotiation on the wire: the sizes are fixed by
-the algorithm name. The server accepts the three client messages in exactly that
-order, each exactly once and each at exactly its size. At every step only the next
-expected message has a handler. Anything else ends the key exchange.
+Numbers 30 to 49 are reserved for each key exchange method to define (RFC 4250 4.1.2), so
+no registration is needed. There is no count, offset or length negotiation on the wire:
+the number, sizes and order of the pieces are fixed by the algorithm name. The server
+accepts the nine client messages in exactly that order, each at exactly its size. At
+every step only the next expected message has a handler: the piece handler until the
+eighth piece, then INIT. A malformed expected message ends the key exchange; any other
+message is treated like any unexpected key exchange message (ignored, or fatal under
+strict KEX). This is also the format we intend to propose for standardization.
+
+Builds from before December 6, 2026 sent two 130,560-byte pieces as messages 32 and 33,
+which relied on OpenSSH's 256 KiB packet limit. They do not interoperate with current
+builds on this exchange.
 
 ### The server never does the expensive operation
 
@@ -215,7 +223,7 @@ a well-formed key and the server has nothing to validate before encapsulating.
 | `slhdsa.c`, `slhdsa/` | Vendored [slhdsa-c](https://github.com/pq-code-package/slhdsa-c) (FIPS 205, ISC license), one translation unit, symbols prefixed `tripssh_` |
 | `kexmceliecemlkem768x25519.c` | New: the three-family key exchange |
 | `mceliece.c`, `mceliece-cbits.c`, `mceliece/` | Vendored Classic McEliece 348864f (PQClean, public domain), two translation units |
-| `kexgen.c`, `ssh2.h`, `kex.h`, `kex.c`, `kex-names.c` | Two-piece send, strict three-step receive, registration of the new exchange |
+| `kexgen.c`, `ssh2.h`, `kex.h`, `kex.c`, `kex-names.c` | Eight-piece send, strict nine-step receive, registration of the new exchange |
 | `sshkey.[ch]`, `authfd.c`, `authfile.c`, `ssh.c`, `ssh-add.c`, `ssh-keygen.c`, `ssh-keyscan.c`, `ssh-keysign.c`, `sshconnect.c`, `sshconnect2.c`, `sshd.c`, `sshd-auth.c`, `sshd-session.c`, `monitor.c`, `ssh_api.c`, `readconf.c`, `servconf.c`, `pathnames.h` | Register both algorithms, default paths (`id_tripod`, `ssh_host_tripod_key`), `ssh-keygen -t tripod` |
 | `myproposal.h` | Both algorithms first in the defaults; tripod added to default CA algorithms |
 | `regress/` | Tripod and the new exchange added to upstream's `keytype.sh` and kex unit test; new trissh tests (below) |
@@ -284,18 +292,19 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
 the wire encoding of the ECDSA leg, the session-key combiner and the fixed sizes. Lean's
 kernel re-checks every theorem on every pipeline run. Among them: the server never
 buffers more than one McEliece key; under strict KEX it replies if and only if the first
-three messages are exactly PART1, PART2 and INIT; unexpected messages change nothing (or,
-under strict KEX, end the connection); a well-formed message never trips the packet
-limit; the combiner input is unambiguous. The executable model is fuzzed against the real
+nine messages are exactly eight valid key pieces and a valid INIT; unexpected messages
+change nothing (or, under strict KEX, end the connection); each piece fits RFC 4253's
+32,768-byte payload minimum; a well-formed message never trips the packet limit; the
+combiner input is unambiguous. The executable model is fuzzed against the real
 sshd from the same build (`formal/difffuzz.py`): random message sequences, the model's
 prediction (reply, closed, open) compared with what the server did. Every pipeline runs
 300 cases, and any disagreement fails it.
 
 The model found the ECDSA-encoding problem (`Wire.lean`, `mpint_not_canonical`). The
 fuzzer in turn found a mistake in the model. The model treated "the ML-KEM key is
-valid" as a property of the connection. In a non-strict sequence of PART1, junk INIT,
-PART2, good INIT, the server correctly ignores the junk INIT and replies to the good
-one, but the model predicted a closed connection. The check now belongs to each INIT
+valid" as a property of the connection. In a non-strict sequence of key pieces, a junk
+INIT, the remaining pieces and a good INIT, the server correctly ignores the junk INIT
+and replies to the good one, but the model predicted a closed connection. The check now belongs to each INIT
 message, every proof was re-checked, and the sequence is a regression case. Since the
 fix: 600 cases, 0 disagreements.
 

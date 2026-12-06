@@ -64,7 +64,10 @@
 /* trissh three-family kex sizes (checked against the KEMs at compile time) */
 #define KEX_TRISSH_MCELIECE_PKLEN	261120
 #define KEX_TRISSH_MCELIECE_SKLEN	6492
-#define KEX_TRISSH_PART_LEN		(KEX_TRISSH_MCELIECE_PKLEN / 2)
+/* eight pieces of 32640 bytes: each message payload (type byte + string) is
+   32645 bytes, inside the 32768-byte minimum of RFC 4253 6.1 */
+#define KEX_TRISSH_NPARTS		8
+#define KEX_TRISSH_PART_LEN		(KEX_TRISSH_MCELIECE_PKLEN / KEX_TRISSH_NPARTS)
 #define KEX_TRISSH_SMALL_LEN		(1184 + 32) /* ML-KEM-768 pk + X25519 */
 #define	KEX_MLKEM768NISTP256_SHA256	"mlkem768nistp256-sha256"
 

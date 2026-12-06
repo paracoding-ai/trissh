@@ -39,9 +39,9 @@ def mlkem_ok(pk):
             return False
     return True
 
-SIZES = [0, 1, 3, 4, 5, SMALL - 1, SMALL, SMALL + 1, PART - 1, PART, PART + 1, 2 * PART + SMALL]
-TYPES = [30, 30, 32, 32, 33, 33, 31, 34]
-NEED = {32: PART, 33: PART, 30: SMALL}
+SIZES = [0, 1, 3, 4, 5, SMALL - 1, SMALL, SMALL + 1, PART - 1, PART, PART + 1, m.OLD_PART, 8 * PART + SMALL]
+TYPES = [30, 30, 32, 32, 32, 32, 33, 31, 34]
+NEED = {32: PART, 30: SMALL}
 
 def make_body(t, rng, mlkem_valid):
     r = rng.random()
@@ -92,10 +92,10 @@ def main():
         strict = rng.random() < 0.5
         mv = rng.random() < 0.7
         if rng.random() < 0.5:
-            seq = [(t, make_body(t, rng, mv)) for t in (rng.choice(TYPES) for _ in range(rng.randint(1, 5)))]
+            seq = [(t, make_body(t, rng, mv)) for t in (rng.choice(TYPES) for _ in range(rng.randint(1, 12)))]
         else:
             # start from the valid PART1, PART2, INIT and mutate it
-            seq = [(32, m.sshstr(os.urandom(PART))), (33, m.sshstr(os.urandom(PART))),
+            seq = [(32, m.sshstr(os.urandom(PART))) for _ in range(8)] + [
                    (30, m.sshstr(mlkem_pk(mv, rng) + os.urandom(32)))]
             for _ in range(rng.choice([0, 0, 1, 1, 2])):
                 op = rng.random()

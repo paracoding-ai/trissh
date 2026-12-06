@@ -1138,8 +1138,9 @@ ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521
 .Dq mceliece348864-mlkem768-x25519-sha512@paracoding.ai
 is trissh's three-family exchange: Classic McEliece 348864, ML-KEM-768 and
 X25519, with the session key derived from all three secrets by SHA-512.
-Its client public keys total 262,336 bytes, so the client sends them as three
-fixed-size messages, and the upload repeats on every rekey.
+Its client public keys total 262,336 bytes, so the client sends the Classic McEliece
+key as eight fixed-size messages of 32,640 bytes before the usual one, and the upload
+repeats on every rekey.
 .Pp
 The list of supported key exchange algorithms may also be obtained using
 .Qq ssh -Q KexAlgorithms .
