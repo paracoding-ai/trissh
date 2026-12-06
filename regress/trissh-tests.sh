@@ -12,16 +12,18 @@ rc=0
 trap '[ -f $W/pid ] && kill $(cat $W/pid) 2>/dev/null; rm -rf $W' EXIT
 INC="-I. -Iopenbsd-compat -D_GNU_SOURCE -DHAVE_CONFIG_H -DOPENSSL_API_COMPAT=0x10100000L"
 
+# TRISSH_TEST_CFLAGS / TRISSH_TEST_LDFLAGS: a sanitizer build (ops/trissh-lab/asan.sh) passes its flags
+# here so these two test programs link against the instrumented library and run instrumented.
 echo "== tripod signature unit tests"
-cc -O1 $INC -o $W/test_tripod regress/unittests/tripod/test_tripod.c \
+cc ${TRISSH_TEST_CFLAGS:--O1} $INC -o $W/test_tripod regress/unittests/tripod/test_tripod.c \
     ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat \
-    -lssh -lopenbsd-compat -lssh -lopenbsd-compat -lcrypto -lz \
+    -lssh -lopenbsd-compat -lssh -lopenbsd-compat -lcrypto -lz ${TRISSH_TEST_LDFLAGS:-} \
     && { $W/test_tripod > $W/test_tripod.out; t=$?; tail -1 $W/test_tripod.out; \
          [ $t -eq 0 ] || { grep -E '^(FAIL|not ok)' $W/test_tripod.out; false; }; } || rc=1
 
 echo "== Classic McEliece pin test"
-cc -O2 $INC -DTRISSH_MCELIECE_TEST_RNG -o $W/test_mceliece \
-    regress/unittests/tripod/test_mceliece.c mceliece.c mceliece-cbits.c slhdsa.c \
+cc ${TRISSH_TEST_CFLAGS:--O2} $INC -DTRISSH_MCELIECE_TEST_RNG -o $W/test_mceliece \
+    regress/unittests/tripod/test_mceliece.c mceliece.c mceliece-cbits.c slhdsa.c ${TRISSH_TEST_LDFLAGS:-} \
     && $W/test_mceliece || rc=1
 
 echo "== end to end (real sshd and ssh)"
