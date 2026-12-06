@@ -219,6 +219,7 @@ a well-formed key and the server has nothing to validate before encapsulating.
 | `sshkey.[ch]`, `authfd.c`, `authfile.c`, `ssh.c`, `ssh-add.c`, `ssh-keygen.c`, `ssh-keyscan.c`, `ssh-keysign.c`, `sshconnect.c`, `sshconnect2.c`, `sshd.c`, `sshd-auth.c`, `sshd-session.c`, `monitor.c`, `ssh_api.c`, `readconf.c`, `servconf.c`, `pathnames.h` | Register both algorithms, default paths (`id_tripod`, `ssh_host_tripod_key`), `ssh-keygen -t tripod` |
 | `myproposal.h` | Both algorithms first in the defaults; tripod added to default CA algorithms |
 | `regress/` | Tripod and the new exchange added to upstream's `keytype.sh` and kex unit test; new trissh tests (below) |
+| Man pages, `LICENCE`, `.depend`, sample `sshd_config` | Tripod and the new exchange documented in `ssh-keygen.1`, `ssh_config.5`, `sshd_config.5`, `ssh.1`, `sshd.8`, `ssh-add.1`, `ssh-keysign.8` and `ssh-keyscan.1`; licenses of the additions and the vendored code; build dependencies for the new sources |
 
 The tripod integration follows the exact file list of upstream's ML-DSA-87/P-384
 commit (`fc6f26530`), and the key exchange follows `kexmlkem768x25519.c`, so both
@@ -321,6 +322,11 @@ operations repository.
   `sshd` unless added to `HostKeyAlgorithms`.
 - The security contact link in upstream's `README.md` is `mailto:openssh.openssh.com`
   (missing the `@`).
+- The default algorithm lists in `ssh_config.5` and `sshd_config.5` no longer match
+  `myproposal.h` after its December 4 reordering (for example, the code now puts
+  `ssh-mldsa44-ed25519-cert` and `ecdsa-sha2-nistp384-cert-v01@openssh.com` ahead of Ed25519),
+  and the `mldsa87-p384` default identity and host key files are not in the man pages.
+  trissh's man page changes add only its own entries and leave upstream's text as it is.
 
 ## Status and caveats
 
