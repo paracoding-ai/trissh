@@ -32,6 +32,15 @@ cc ${TRISSH_TEST_CFLAGS:--O2} $INC -DTRISSH_MCELIECE_TEST_RNG -o $W/test_mceliec
     -lcrypto ${TRISSH_TEST_LDFLAGS:-} \
     && $W/test_mceliece_kat || rc=1
 
+echo "== Classic McEliece constant-time check (Valgrind, secrets marked)"
+if command -v valgrind >/dev/null 2>&1 && [ -f /usr/include/valgrind/memcheck.h ]; then
+    cc -O2 -g $INC -DTRISSH_MCELIECE_TEST_RNG -DTRISSH_MCELIECE_CT_TEST -o $W/test_mceliece_ct \
+        regress/unittests/tripod/test_mceliece_ct.c mceliece.c mceliece-cbits.c slhdsa.c \
+        && valgrind -q --error-exitcode=1 --track-origins=yes $W/test_mceliece_ct || rc=1
+else
+    echo "SKIP: needs valgrind and its headers"
+fi
+
 echo "== end to end (real sshd and ssh)"
 regress/trissh-e2e.sh "$P" "$PORT" || rc=1
 

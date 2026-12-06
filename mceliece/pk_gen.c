@@ -80,9 +80,26 @@ static inline uint64_t same_mask(uint16_t x, uint16_t y) {
     return mask;
 }
 
+/*
+ * trissh change to the PQClean source: 1 << s for a secret s, without shifting
+ * by s. The pivot positions are part of the secret key; a shift by a secret
+ * amount is constant-time on common 64-bit CPUs but not everywhere (a 64-bit
+ * shift on a 32-bit CPU is often compiled with a branch), and Valgrind's
+ * constant-time check (regress/unittests/tripod/test_mceliece_ct.c) flags it.
+ */
+static uint64_t onehot_ct(int s) {
+    uint64_t r = 0;
+    int k;
+
+    for (k = 0; k < 64; k++) {
+        r |= ((uint64_t)1 << k) & same_mask((uint16_t)k, (uint16_t)s);
+    }
+    return r;
+}
+
 static int mov_columns(uint8_t mat[][ SYS_N / 8 ], int16_t *pi, uint64_t *pivots) {
     int i, j, k, s, block_idx, row;
-    uint64_t buf[64], ctz_list[32], t, d, mask, one = 1;
+    uint64_t buf[64], ctz_list[32], oh[32], t, d, mask;
 
     row = PK_NROWS - 32;
     block_idx = row / 8;
@@ -109,16 +126,16 @@ static int mov_columns(uint8_t mat[][ SYS_N / 8 ], int16_t *pi, uint64_t *pivots
         }
 
         ctz_list[i] = s = ctz(t);
-        *pivots |= one << ctz_list[i];
+        oh[i] = onehot_ct(s);       /* trissh: 1 << s */
+        *pivots |= oh[i];
 
         for (j = i + 1; j < 32; j++) {
-            mask = (buf[i] >> s) & 1;
+            mask = crypto_uint64_nonzero_mask(buf[i] & oh[i]) & 1; /* (buf[i] >> s) & 1 */
             mask -= 1;
             buf[i] ^= buf[j] & mask;
         }
         for (j = i + 1; j < 32; j++) {
-            mask = (buf[j] >> s) & 1;
-            mask = -mask;
+            mask = crypto_uint64_nonzero_mask(buf[j] & oh[i]); /* -((buf[j] >> s) & 1) */
             buf[j] ^= buf[i] & mask;
         }
     }
@@ -141,10 +158,10 @@ static int mov_columns(uint8_t mat[][ SYS_N / 8 ], int16_t *pi, uint64_t *pivots
 
         for (j = 0; j < 32; j++) {
             d  = t >> j;
-            d ^= t >> ctz_list[j];
+            d ^= crypto_uint64_nonzero_mask(t & oh[j]); /* t >> ctz_list[j] */
             d &= 1;
 
-            t ^= d << ctz_list[j];
+            t ^= (0 - d) & oh[j];   /* d << ctz_list[j] */
             t ^= d << j;
         }
 

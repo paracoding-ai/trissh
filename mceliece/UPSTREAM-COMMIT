@@ -8,6 +8,12 @@ checks the result against PQClean's official digest
 - randombytes.h: randomness from arc4random_buf() (or a test generator).
 - pk_gen.c: the masked row XOR of the elimination works eight bytes at a time
   (row_xor_masked); same result, same data-independent work.
+- pk_gen.c: no shift by a secret amount in mov_columns (the pivot positions
+  are secret); 1 << s is built without shifting by s (onehot_ct). Found by the
+  constant-time check below; the NIST digest is unchanged.
+- crypto_declassify.h: in the constant-time test build only, declassification
+  marks values defined for Valgrind, as in SUPERCOP's TIMECOP
+  (regress/unittests/tripod/test_mceliece_ct.c, run by regress/trissh-tests.sh).
 - C89, like the rest of OpenSSH:
 - "//" comments rewritten as "/* */" comments (text unchanged).
 - controlbits.c: the two variable-length arrays are fixed-size arrays of the
