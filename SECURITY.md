@@ -36,6 +36,6 @@ your permission.
 
 ## Supported versions
 
-The current release is trissh 1.0 (tag `v10.6-1`). Security fixes land on
+The current release is trissh 1.0 (tag `10.6p2-t1.0`). Security fixes land on
 `master` first and go out in the next release. Only the latest release and
 `master` are supported.

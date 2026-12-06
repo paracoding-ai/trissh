@@ -13,7 +13,7 @@ build:test:
   tags: [vmcp]
   rules:
     - if: '$CI_COMMIT_BRANCH'
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]/'
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+p[0-9]+-t[0-9]/'
   timeout: 90m
   script:
     - autoreconf
@@ -41,7 +41,7 @@ formal:lean:
   tags: [vmcp]
   rules:
     - if: '$CI_COMMIT_BRANCH'
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]/'
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+p[0-9]+-t[0-9]/'
   timeout: 30m
   script:
     - export PATH="$(formal/setup-lean.sh):$PATH"
@@ -58,7 +58,7 @@ formal:diff:
   needs: ["build:test", "formal:lean"]
   rules:
     - if: '$CI_COMMIT_BRANCH'
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]/'
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+p[0-9]+-t[0-9]/'
   timeout: 30m
   script:
     - formal/difffuzz-ci.sh "$CI_PROJECT_DIR/trissh-$CI_COMMIT_SHA.tar.gz" "$CI_PROJECT_DIR/formal/.lake/build/bin/trissh_model" 300
@@ -72,7 +72,7 @@ test:upstream:
   needs: []
   rules:
     - if: '$CI_COMMIT_BRANCH'
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]/'
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+p[0-9]+-t[0-9]/'
   timeout: 120m
   script:
     - autoreconf
@@ -106,8 +106,8 @@ publish:github:
   script:
     - .gitlab/publish-github.sh "$CI_COMMIT_BRANCH" "$CI_COMMIT_SHA"
 
-# A release is a GitLab tag vX.Y-N (OpenSSH version X.Y, trissh release N) on a commit that is
-# already on GitHub master. The tag pipeline re-runs every test above on the tagged commit;
+# A release is a GitLab tag X.YpZ-tA.B (OpenSSH X.YpZ, trissh A.B), e.g. 10.6p2-t1.0, on a
+# commit that is already on GitHub master. The tag pipeline re-runs every test above on the tagged commit;
 # then, manually, this pushes the tag to GitHub and creates the GitHub release from
 # releases/<tag>.md. It never moves an existing tag or replaces an existing release.
 publish:release:
@@ -115,7 +115,7 @@ publish:release:
   tags: [vmcp]
   needs: ["build:test", "formal:lean", "formal:diff", "test:upstream"]
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^v[0-9]/'
+    - if: '$CI_COMMIT_TAG =~ /^[0-9]+\.[0-9]+p[0-9]+-t[0-9]/'
       when: manual
   script:
     - python3 .gitlab/publish-github-release.py "$CI_COMMIT_TAG" "$CI_COMMIT_SHA" "releases/$CI_COMMIT_TAG.md"
