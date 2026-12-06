@@ -344,21 +344,22 @@ The tools are in [regress/lab](regress/lab) and every run is in
 
 ## Status and caveats
 
-- **Experimental and unaudited.** The components are published, long-studied
+- **Our own review, not an independent audit.** trissh 1.0 (tag `v10.6-1`) is the
+  first release ([release notes](releases/v10.6-1.md)). The components are published, long-studied
   schemes and the constructions follow existing OpenSSH and IETF patterns, but
   these particular combinations, labels and encodings are new. Do not rely on
   trissh as your only way into a machine.
 - **Classic McEliece is not a NIST standard.** It reached the fourth round of
   NIST's process and was not selected. It is here as the conservative third leg,
   not as the only protection.
-- **The algorithm names are vendor names** (`@paracoding.ai`), and the two piece
-  messages use private numbers; only trissh peers understand them.
+- **The algorithm names are vendor names** (`@paracoding.ai`), and the key-piece
+  message is specific to this exchange; only trissh peers understand them.
 - The new key-exchange receive path runs before authentication. It is small and
   strict, and tested against hostile input, but it is new code in the most exposed
   part of an SSH server.
 - Tripod keys cannot live on FIDO tokens or PKCS#11 devices.
-- Constant-time behavior of the vendored SLH-DSA and McEliece code has not been
-  independently reviewed here.
+- Constant-time behavior of the vendored Classic McEliece is checked under Valgrind on
+  every build; neither it nor the vendored SLH-DSA has had an independent review.
 - Timings are from one x86-64 machine with GCC; the McEliece numbers depend on the
   compiler.
 
