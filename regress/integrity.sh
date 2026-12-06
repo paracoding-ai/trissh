@@ -4,6 +4,13 @@
 tid="integrity"
 cp $OBJ/sshd_proxy $OBJ/sshd_proxy_bak
 
+# trissh: the preferred host key type is a tripod key, whose signature in the
+# key exchange reply (about 22 KB) reaches past startoffset below. This test
+# is about integrity after key exchange, so use a small host key.
+if ${SSH} -Q key-plain | grep '^ssh-ed25519$' >/dev/null 2>&1 ; then
+	echo "HostKeyAlgorithms ssh-ed25519" >> $OBJ/ssh_proxy
+fi
+
 # start after kex and corrupt at different offsets
 tries=10
 startoffset=6100
