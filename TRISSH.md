@@ -245,9 +245,11 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
 - **SLH-DSA:** all 1,248 NIST ACVP test vectors pass in the vendored library.
 - **Classic McEliece:** the vendored code reproduces the official NIST known-answer
   digest; a pin test guards against later changes.
-- **Tripod unit tests:** 27/27. One flipped byte in *each* component is rejected, as
+- **Tripod unit tests:** 32/32. One flipped byte in *each* component is rejected, as
   are truncation, trailing bytes, wrong key, wrong message and keys assembled from
-  mismatched halves. Signing is randomized.
+  mismatched halves. Signing is randomized. The ECDSA leg has exactly one accepted
+  encoding: a canonical re-encoding verifies, while `r` or `s` with a redundant zero
+  byte and the high-S twin `(r, n - s)` are rejected. Fresh signatures are always low-S.
 - **Hostile client** (`regress/trissh-kex-malformed.py`): 17/17. A raw client sends
   the key pieces out of order, repeated, one byte short or long, empty, with
   trailing data, with a lying length field, as one oversized packet, and at the
@@ -262,6 +264,17 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
   grows from 332 to 365 tests with the new exchange included.
 - **Upstream regress tests** (`make tests LTESTS="kextype rekey keytype keyscan"`):
   pass, with the new exchange and tripod included in each loop.
+- **AddressSanitizer + UndefinedBehaviorSanitizer:** every test above, with leak
+  detection on for the trissh tests, runs clean. Upstream's unit tests run with
+  `detect_leaks=0`, as upstream's own sanitizer CI does, because one of them leaks in
+  test code.
+- **Valgrind memcheck:** `sshd` and every child process it starts, plus `ssh` and
+  `sftp`, through tripod logins, the three-family exchange, a 64 MiB transfer with
+  4 MiB rekeys and an sftp round trip. No invalid reads or writes and no use of
+  uninitialized memory. The only "definitely lost" blocks are one-time startup
+  allocations in unmodified upstream code (`setproctitle`, the privilege-separation
+  state buffers). It is built the way upstream's Valgrind CI builds it: without the
+  sandbox, which stops Valgrind from running the pre-authentication child.
 
 ### Formal model and differential fuzzing (Lean 4)
 
@@ -273,7 +286,16 @@ three messages are exactly PART1, PART2 and INIT; unexpected messages change not
 under strict KEX, end the connection); a well-formed message never trips the packet
 limit; the combiner input is unambiguous. The executable model is fuzzed against the real
 sshd from the same build (`formal/difffuzz.py`): random message sequences, the model's
-prediction (reply, closed, open) compared with what the server did.
+prediction (reply, closed, open) compared with what the server did. Every pipeline runs
+300 cases, and any disagreement fails it.
+
+The model found the ECDSA-encoding problem (`Wire.lean`, `mpint_not_canonical`). The
+fuzzer in turn found a mistake in the model. The model treated "the ML-KEM key is
+valid" as a property of the connection. In a non-strict sequence of PART1, junk INIT,
+PART2, good INIT, the server correctly ignores the junk INIT and replies to the good
+one, but the model predicted a closed connection. The check now belongs to each INIT
+message, every proof was re-checked, and the sequence is a regression case. Since the
+fix: 600 cases, 0 disagreements.
 
 ### Lab stress testing (December 5-6, 2026)
 
@@ -282,7 +304,11 @@ transfers, client and server processes killed mid-transfer and resumed (`sftp re
 `rsync --partial`), reboots with transfers in flight, rekey storms (67 three-family
 exchanges in one session), bursts of 120 parallel logins, 300 sequential logins (no
 listener growth), hostile and fuzzed key-exchange input, and a stock OpenSSH client
-against trissh. The full log is kept with the fleet's operations repository.
+against trissh. Every step passed on the final build, including the reboots: each
+machine came back with trissh on port 22. In parallel bursts on a 1 GB e2-micro, about
+half of 120 simultaneous logins are refused by OpenSSH's `MaxStartups` early drop
+(10:30:100), as designed. The others log in. The full log is kept with the fleet's
+operations repository.
 
 ## Found along the way (upstream)
 

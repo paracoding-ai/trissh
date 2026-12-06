@@ -16,9 +16,66 @@ OpenSSH.
 ssh-keygen -t tripod          # ~/.ssh/id_tripod
 ```
 
-**Read [TRISSH.md](TRISSH.md)** for the constructions, wire formats, costs, test
-results and caveats. Experimental and unaudited. Everything below this section is upstream
-OpenSSH's own README.
+## How trissh has been tested
+
+Every change goes through the same pipeline before it is deployed: build, the tests
+below, the Lean proofs, and model-versus-server fuzzing. Any failure stops it.
+
+- **Unit tests:** tripod signatures 32/32. A corrupted byte in each of the three
+  components is rejected, as are truncation, trailing data, a wrong key, a wrong
+  message, mixed-up key halves and any second encoding of the ECDSA leg. Classic McEliece
+  is pinned to the official NIST known-answer digest. The vendored SLH-DSA passes all
+  1,248 NIST ACVP vectors. Upstream's `make unit` and its kextype, rekey, keytype and
+  keyscan regress tests pass with the new algorithms in every loop.
+- **End to end:** 11/11 with a real `sshd` and client: tripod host and user keys,
+  the three-family exchange negotiated by default, data intact across rekeys,
+  fallback to upstream's exchange, `ssh-agent`, refusal of unauthorized and wrong
+  host keys, `ssh-keyscan`, tripod certificates, and a stock OpenSSH 9.6 client.
+- **Hostile input:** a raw client sends the key-exchange pieces out of order,
+  repeated, short, long, oversized and with lying length fields (17/17 refused).
+  A 3,000-iteration mutation fuzzer follows. No crashes, and the server keeps serving.
+- **Formal model, Lean 4 ([formal/](formal/)):** the server's receive path for the new
+  exchange, the wire encoding of the ECDSA leg, the session-key combiner and the
+  fixed sizes. Lean's kernel re-checks every proof on every pipeline run. For
+  example, the server never holds more than one McEliece key in memory. Under strict
+  KEX it replies if and only if the first three messages are exactly PART1, PART2
+  and INIT.
+- **Differential fuzzing:** the executable Lean model and the real `sshd` from the same
+  build get the same random message sequences. Any disagreement fails the pipeline.
+  600 cases, 0 disagreements on the current code.
+- **Memory checkers:** AddressSanitizer and UndefinedBehaviorSanitizer, with leak
+  detection on, over every trissh test. Valgrind memcheck over `sshd` and each of its
+  child processes, `ssh` and `sftp`, during logins, a 64 MiB transfer with rekeys and an
+  sftp round trip. No errors.
+- **Lab stress test:** three cloud VMs plus a production server, all running trissh
+  on port 22. 2 GiB transfers. Client and server processes killed mid-transfer, then
+  resumed intact. Machines rebooted mid-transfer, also resumed intact. 67 rekeys in
+  one session. Bursts of up to 120 parallel logins. 300 sequential logins with no
+  memory growth.
+
+## Fixed during the security review
+
+- **One accepted encoding for tripod's ECDSA leg.** The Lean model showed that
+  OpenSSH's integer reader accepts redundant leading zero bytes. ECDSA also accepts
+  (r, n−s) as well as (r, s), so one tripod signature had several valid byte forms.
+  trissh now requires minimal encoding and low-S, and always signs that way. The new
+  tests were committed first and failed against the old code.
+- **Signing checks its own work.** Every ML-DSA-87 and SLH-DSA signature is verified
+  before it leaves the signer, so a faulty signature (a fault attack) is never
+  released. This costs about 1.5 ms per signature.
+- **A test script that hid failures.** A failing tripod unit test did not fail the
+  build. It does now.
+- **A wrong assumption in our own model.** Differential fuzzing found one sequence
+  where the model and the server disagreed: an early INIT with a bad ML-KEM key, which
+  the server ignores, followed by a good one. The server was right. The model now
+  checks the key in each INIT, and every proof was re-checked.
+- **The distribution's sshd taking over at boot.** On Google Cloud the guest agent
+  restarted Ubuntu's sshd at every boot and displaced trissh for about two minutes.
+  Our deployment now keeps Ubuntu's sshd from starting while trissh is selected.
+
+**Read [TRISSH.md](TRISSH.md)** for the constructions, wire formats, costs, full test
+results and caveats. This is our own review, not an independent audit: trissh is still
+experimental. Everything below this section is upstream OpenSSH's own README.
 
 **Reporting trissh issues:** [open an issue here](../../issues). For security
 problems in trissh's additions, use this repository's
