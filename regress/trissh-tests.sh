@@ -3,7 +3,8 @@
 # been configured, built and installed:
 #   regress/trissh-tests.sh [install-prefix] [port]     (default /opt/trissh 2222)
 # Optional: STOCK_SSH=/usr/bin/ssh to include the stock-client check.
-# Upstream's own suites are separate: make unit; make tests LTESTS="kextype rekey keytype keyscan"
+# Upstream's own suites are separate: make unit, and make tests (the whole regression suite, which
+# CI's test:upstream job runs on every build).
 
 P=${1:-/opt/trissh}
 PORT=${2:-2222}
