@@ -73,4 +73,32 @@ theorem strict_canonical (a b : List Nat) (n : Nat)
     (ha : decodeMpintStrict a = some n) (hb : decodeMpintStrict b = some n) : a = b := by
   rw [← strict_spec a n ha, ← strict_spec b n hb]
 
+/-! ## What tripod verification now enforces (ssh-tripod.c, after the hardening fix) -/
+
+/-- `tripod_get_bignum2_canonical`: refuse a leading zero byte unless it is needed to keep the
+    top bit of the next byte clear. -/
+def cCanonical : List Nat → Bool
+  | [] => true
+  | 0 :: [] => false
+  | 0 :: x :: _ => decide (x ≥ 128)
+  | _ => true
+
+/-- The C rule refuses every redundant zero prefix the upstream reader would have accepted. -/
+theorem cCanonical_rejects_zero_prefix (h : Nat) (t : List Nat) (hh : h < 128) :
+    cCanonical (0 :: h :: t) = false := by
+  simp [cCanonical]; omega
+
+theorem cCanonical_rejects_lone_zero : cCanonical [0] = false := by decide
+
+/-- The upstream finding, closed: the two encodings of 1 that `mpint_not_canonical` exhibits
+    are not both accepted any more. -/
+theorem zero_padded_one_refused : cCanonical [0, 1] = false ∧ cCanonical [1] = true := by decide
+
+/-- Low-S: the group order n of P-384 is odd (it is prime). For every s in (0, n) exactly one of
+    s and n - s is at most n / 2, so of the two valid ECDSA forms (r, s) and (r, n - s), tripod
+    accepts exactly one, and signing always emits that one. -/
+theorem lowS_exactly_one (n s : Nat) (hn : n % 2 = 1) (h0 : 0 < s) (h1 : s < n) :
+    (s ≤ n / 2 ∧ ¬ (n - s ≤ n / 2)) ∨ (¬ (s ≤ n / 2) ∧ n - s ≤ n / 2) := by
+  omega
+
 end Trissh

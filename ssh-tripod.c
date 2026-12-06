@@ -38,6 +38,10 @@
  *
  * Unlike the upstream composites, loading a private key re-derives every
  * component public key and refuses a key whose halves do not match.
+ *
+ * The ECDSA leg has exactly one accepted encoding: r and s are minimal mpints
+ * and s is in low-S form (s <= n/2); signing normalizes s. Each post-quantum
+ * component is verified right after signing, before it is released.
  */
 
 #include "includes.h"
@@ -87,6 +91,59 @@ tripod_slh_sizes_ok(void)
 	return slh_pk_sz(TRIPOD_SLH) == TRIPOD_SLH_PK_SZ &&
 	    slh_sk_sz(TRIPOD_SLH) == TRIPOD_SLH_SK_SZ &&
 	    slh_sig_sz(TRIPOD_SLH) == TRIPOD_SLH_SIG_SZ;
+}
+
+/*
+ * The ECDSA leg has exactly one accepted encoding. OpenSSH's mpint reader
+ * (sshbuf_get_bignum2) also accepts redundant leading zero bytes, and ECDSA
+ * accepts (r, n - s) as well as (r, s), so without these checks one tripod
+ * signature had many byte-different valid forms. Shown by the Lean model
+ * (formal/TrisshFormal/Wire.lean) and checked by regress/unittests/tripod.
+ */
+
+/* read an mpint that must be in its minimal RFC 4251 form */
+static int
+tripod_get_bignum2_canonical(struct sshbuf *b, BIGNUM **bnp)
+{
+	const u_char *d;
+	size_t len;
+	int r;
+
+	*bnp = NULL;
+	if ((r = sshbuf_peek_string_direct(b, &d, &len)) != 0)
+		return r;
+	if (len > 0 && d[0] == 0 && (len == 1 || (d[1] & 0x80) == 0))
+		return SSH_ERR_INVALID_FORMAT;
+	return sshbuf_get_bignum2(b, bnp);
+}
+
+/* the order n of the key's P-384 group */
+static const BIGNUM *
+tripod_p384_order(const EVP_PKEY *pkey)
+{
+	const EC_KEY *ec;
+	const EC_GROUP *g;
+
+	if ((ec = EVP_PKEY_get0_EC_KEY(pkey)) == NULL ||
+	    (g = EC_KEY_get0_group(ec)) == NULL)
+		return NULL;
+	return EC_GROUP_get0_order(g);
+}
+
+/* 1 if s <= n/2 (low-S), 0 if not, -1 on error */
+static int
+tripod_s_is_low(const BIGNUM *n, const BIGNUM *s)
+{
+	BIGNUM *half;
+	int ret;
+
+	if ((half = BN_dup(n)) == NULL || !BN_rshift1(half, half)) {
+		BN_free(half);
+		return -1;
+	}
+	ret = BN_cmp(s, half) <= 0;
+	BN_free(half);
+	return ret;
 }
 
 /* sshkey integration */
@@ -466,9 +523,10 @@ ssh_tripod_sign(struct sshkey *key,
 	u_char *ecdsa_sig = NULL;
 	const u_char *psig;
 	size_t ecdsa_sig_len = 0;
-	const BIGNUM *sig_r, *sig_s;
+	const BIGNUM *sig_r, *sig_s, *order;
+	BIGNUM *s_low = NULL;
 	struct sshbuf *b = NULL, *csig = NULL;
-	int r = SSH_ERR_INTERNAL_ERROR;
+	int low, r = SSH_ERR_INTERNAL_ERROR;
 
 	if (lenp != NULL)
 		*lenp = 0;
@@ -497,6 +555,18 @@ ssh_tripod_sign(struct sshkey *key,
 		r = SSH_ERR_CRYPTO_ERROR;
 		goto out;
 	}
+	/*
+	 * Verify each post-quantum component before releasing it: a fault during
+	 * signing (glitch, bit flip) must not produce a signature, because faulty
+	 * hash-based and lattice signatures can leak key material.
+	 */
+	if (crypto_sign_mldsa87_verify(mldsa_sig, m_prime, m_prime_len,
+	    (const uint8_t *)TRIPOD_LABEL, sizeof(TRIPOD_LABEL) - 1,
+	    key->mldsa87_pk) != 0) {
+		error_f("ML-DSA-87 signature failed its own check");
+		r = SSH_ERR_CRYPTO_ERROR;
+		goto out;
+	}
 
 	/* 2. SLH-DSA-SHA2-128f, hedged with fresh randomness */
 	if ((slh_sig = malloc(TRIPOD_SLH_SIG_SZ)) == NULL) {
@@ -507,6 +577,13 @@ ssh_tripod_sign(struct sshkey *key,
 	if (slh_sign(slh_sig, m_prime, m_prime_len,
 	    (const uint8_t *)TRIPOD_LABEL, sizeof(TRIPOD_LABEL) - 1,
 	    key->tripod_slh_sk, addrnd, TRIPOD_SLH) != TRIPOD_SLH_SIG_SZ) {
+		r = SSH_ERR_CRYPTO_ERROR;
+		goto out;
+	}
+	if (slh_verify(m_prime, m_prime_len, slh_sig, TRIPOD_SLH_SIG_SZ,
+	    (const uint8_t *)TRIPOD_LABEL, sizeof(TRIPOD_LABEL) - 1,
+	    key->tripod_slh_pk, TRIPOD_SLH) != 1) {
+		error_f("SLH-DSA signature failed its own check");
 		r = SSH_ERR_CRYPTO_ERROR;
 		goto out;
 	}
@@ -521,6 +598,19 @@ ssh_tripod_sign(struct sshkey *key,
 		goto out;
 	}
 	ECDSA_SIG_get0(esig, &sig_r, &sig_s);
+	/* emit the low-S form: (r, n - s) is equally valid ECDSA, only one is accepted */
+	if ((order = tripod_p384_order(key->pkey)) == NULL ||
+	    (low = tripod_s_is_low(order, sig_s)) < 0) {
+		r = SSH_ERR_LIBCRYPTO_ERROR;
+		goto out;
+	}
+	if (!low) {
+		if ((s_low = BN_new()) == NULL || !BN_sub(s_low, order, sig_s)) {
+			r = SSH_ERR_LIBCRYPTO_ERROR;
+			goto out;
+		}
+		sig_s = s_low;
+	}
 
 	if ((csig = sshbuf_new()) == NULL || (b = sshbuf_new()) == NULL) {
 		r = SSH_ERR_ALLOC_FAIL;
@@ -552,6 +642,7 @@ ssh_tripod_sign(struct sshkey *key,
 	explicit_bzero(addrnd, sizeof(addrnd));
 	freezero(slh_sig, TRIPOD_SLH_SIG_SZ);
 	freezero(ecdsa_sig, ecdsa_sig_len);
+	BN_clear_free(s_low);
 	ECDSA_SIG_free(esig);
 	sshbuf_free(csig);
 	sshbuf_free(b);
@@ -572,7 +663,8 @@ ssh_tripod_verify(const struct sshkey *key,
 	int derlen = 0;
 	uint8_t *m_prime = NULL;
 	size_t m_prime_len = 0;
-	int r = SSH_ERR_INTERNAL_ERROR;
+	const BIGNUM *order;
+	int low, r = SSH_ERR_INTERNAL_ERROR;
 
 	if (key == NULL ||
 	    sshkey_type_plain(key->type) != KEY_TRIPOD ||
@@ -603,11 +695,21 @@ ssh_tripod_verify(const struct sshkey *key,
 	slh_sig = mldsa_sig + MLDSA87_SIGBYTES;
 	if ((r = sshbuf_consume(sigbuf,
 	    MLDSA87_SIGBYTES + TRIPOD_SLH_SIG_SZ)) != 0 ||
-	    (r = sshbuf_get_bignum2(sigbuf, &sig_r)) != 0 ||
-	    (r = sshbuf_get_bignum2(sigbuf, &sig_s)) != 0)
+	    (r = tripod_get_bignum2_canonical(sigbuf, &sig_r)) != 0 ||
+	    (r = tripod_get_bignum2_canonical(sigbuf, &sig_s)) != 0)
 		goto out;
 	if (sshbuf_len(sigbuf) != 0) {
 		r = SSH_ERR_UNEXPECTED_TRAILING_DATA;
+		goto out;
+	}
+	if ((order = tripod_p384_order(key->pkey)) == NULL ||
+	    (low = tripod_s_is_low(order, sig_s)) < 0) {
+		r = SSH_ERR_LIBCRYPTO_ERROR;
+		goto out;
+	}
+	if (!low) {
+		debug3_f("ECDSA s is not in low-S form");
+		r = SSH_ERR_SIGNATURE_INVALID;
 		goto out;
 	}
 
