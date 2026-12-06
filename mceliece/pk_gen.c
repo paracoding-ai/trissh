@@ -305,5 +305,9 @@ int pk_gen(unsigned char *pk, unsigned char *sk, const uint32_t *perm, int16_t *
         memcpy(pk + i * PK_ROW_BYTES, mat[i] + PK_NROWS / 8, PK_ROW_BYTES);
     }
 
+    explicit_bzero(buf, sizeof(buf));  /* trissh: clear secrets */
+    explicit_bzero(g, sizeof(g));
+    explicit_bzero(L, sizeof(L));
+    explicit_bzero(inv, sizeof(inv));
     return 0;
 }

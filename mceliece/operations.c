@@ -32,6 +32,8 @@ int crypto_kem_enc(
 
     crypto_hash_32b(key, one_ec, sizeof(one_ec));
 
+    explicit_bzero(e, sizeof(e));  /* trissh: clear secrets */
+    explicit_bzero(one_ec, sizeof(one_ec));
     return 0;
 }
 
@@ -70,6 +72,8 @@ int crypto_kem_dec(
 
     crypto_hash_32b(key, preimage, sizeof(preimage));
 
+    explicit_bzero(e, sizeof(e));  /* trissh: clear secrets */
+    explicit_bzero(preimage, sizeof(preimage));
     return 0;
 }
 
@@ -147,5 +151,11 @@ int crypto_kem_keypair
         break;
     }
 
+    explicit_bzero(seed, sizeof(seed));  /* trissh: clear secrets */
+    explicit_bzero(r, sizeof(r));
+    explicit_bzero(f, sizeof(f));
+    explicit_bzero(irr, sizeof(irr));
+    explicit_bzero(perm, sizeof(perm));
+    explicit_bzero(pi, sizeof(pi));
     return 0;
 }

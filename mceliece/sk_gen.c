@@ -4,6 +4,8 @@
 
 #include "sk_gen.h"
 
+#include <string.h>  /* trissh: explicit_bzero */
+
 #include "controlbits.h"
 #include "crypto_declassify.h"
 #include "crypto_uint16.h"
@@ -80,5 +82,6 @@ int genpoly_gen(gf *out, gf *f) {
         out[i] = mat[ SYS_T ][ i ];
     }
 
+    explicit_bzero(mat, sizeof(mat));  /* trissh: clear secrets */
     return 0;
 }

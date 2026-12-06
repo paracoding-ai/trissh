@@ -85,5 +85,11 @@ int decrypt(unsigned char *e, const unsigned char *sk, const unsigned char *c) {
     check -= 1;
     check >>= 15;
 
+    explicit_bzero(g, sizeof(g));  /* trissh: clear secrets */
+    explicit_bzero(L, sizeof(L));
+    explicit_bzero(s, sizeof(s));
+    explicit_bzero(s_cmp, sizeof(s_cmp));
+    explicit_bzero(locator, sizeof(locator));
+    explicit_bzero(images, sizeof(images));
     return check ^ 1;
 }

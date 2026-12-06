@@ -105,6 +105,10 @@ static void gen_e(unsigned char *e) {
             e[i] |= val[j] & mask;
         }
     }
+
+    explicit_bzero(&buf, sizeof(buf));  /* trissh: clear secrets */
+    explicit_bzero(ind, sizeof(ind));
+    explicit_bzero(val, sizeof(val));
 }
 
 /* input: public key pk, error vector e */

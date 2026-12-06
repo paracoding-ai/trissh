@@ -11,6 +11,10 @@ checks the result against PQClean's official digest
 - pk_gen.c: no shift by a secret amount in mov_columns (the pivot positions
   are secret); 1 << s is built without shifting by s (onehot_ct). Found by the
   constant-time check below; the NIST digest is unchanged.
+- operations.c, decrypt.c, encrypt.c, pk_gen.c, sk_gen.c: secrets left in
+  local arrays (key-generation seed and expansion, Goppa polynomial and
+  support, error vector, decoding state) are cleared with explicit_bzero()
+  before returning, as OpenSSH does elsewhere.
 - crypto_declassify.h: in the constant-time test build only, declassification
   marks values defined for Valgrind, as in SUPERCOP's TIMECOP
   (regress/unittests/tripod/test_mceliece_ct.c, run by regress/trissh-tests.sh).
