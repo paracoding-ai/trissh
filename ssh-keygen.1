@@ -51,7 +51,7 @@
 .Op Fl m Ar format
 .Op Fl N Ar new_passphrase
 .Op Fl O Ar option
-.Op Fl t Cm ecdsa | ecdsa-sk | ed25519 | ed25519-sk | mldsa44-ed25519 | mldsa87-p384 | rsa
+.Op Fl t Cm ecdsa | ecdsa-sk | ed25519 | ed25519-sk | mldsa44-ed25519 | mldsa87-p384 | rsa | tripod
 .Op Fl w Ar provider
 .Op Fl Z Ar cipher
 .Nm ssh-keygen
@@ -210,9 +210,10 @@ key in
 .Pa ~/.ssh/id_ed25519 ,
 .Pa ~/.ssh/id_ed25519_sk ,
 .Pa ~/.ssh/id_mldsa44_ed25519 ,
-.Pa ~/.ssh/id_mldsa87_p384
+.Pa ~/.ssh/id_mldsa87_p384 ,
+.Pa ~/.ssh/id_rsa
 or
-.Pa ~/.ssh/id_rsa .
+.Pa ~/.ssh/id_tripod .
 Additionally, the system administrator may use this to generate host keys,
 as seen in
 .Pa /etc/rc .
@@ -272,8 +273,8 @@ should be placed to be activated.
 The options are as follows:
 .Bl -tag -width Ds
 .It Fl A
-Generate host keys of all default key types (rsa, ecdsa, mldsa44-ed25519, mldsa87_p384 and
-ed25519) if they do not already exist.
+Generate host keys of all default key types (rsa, ecdsa, mldsa44-ed25519, mldsa87_p384,
+ed25519 and tripod) if they do not already exist.
 The host keys are generated with the default key file path,
 an empty passphrase, default bits for the key type, and default comment.
 If
@@ -608,7 +609,7 @@ by key ID or serial number.
 See the
 .Sx KEY REVOCATION LISTS
 section for details.
-.It Fl t Cm ecdsa | ecdsa-sk | ed25519 | ed25519-sk | mldsa44-ed25519 | mldsa87-p384 | rsa
+.It Fl t Cm ecdsa | ecdsa-sk | ed25519 | ed25519-sk | mldsa44-ed25519 | mldsa87-p384 | rsa | tripod
 Specifies the type of key to create.
 The possible values are
 .Dq ecdsa
@@ -618,8 +619,16 @@ The possible values are
 .Dq ed25519-sk ,
 .Dq mldsa44-ed25519 ,
 .Dq mldsa87-p384 ,
+.Dq rsa
 or
-.Dq rsa .
+.Dq tripod .
+.Pp
+A
+.Dq tripod
+key is trissh's composite of ECDSA P-384, ML-DSA-87 and SLH-DSA-SHA2-128f
+.Pq Dq ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai .
+Every tripod signature contains a signature from each of the three,
+and it verifies only if all three do.
 .Pp
 This flag may also be used to specify the desired signature type when
 signing certificates using an RSA CA key.
@@ -1354,9 +1363,10 @@ the built-in USB HID support.
 .It Pa ~/.ssh/id_mldsa44_ed25519
 .It Pa ~/.ssh/id_mldsa87_p384
 .It Pa ~/.ssh/id_rsa
+.It Pa ~/.ssh/id_tripod
 Contains the ECDSA, authenticator-hosted ECDSA, Ed25519,
 authenticator-hosted Ed25519, MLDSA44-ED25519,
-or RSA authentication identity of the user.
+RSA or tripod authentication identity of the user.
 This file should not be readable by anyone but the user.
 It is possible to
 specify a passphrase when generating the key; that passphrase will be
@@ -1374,9 +1384,10 @@ will read this file when a login attempt is made.
 .It Pa ~/.ssh/id_mldsa44_ed25519.pub
 .It Pa ~/.ssh/id_mldsa87_p384.pub
 .It Pa ~/.ssh/id_rsa.pub
+.It Pa ~/.ssh/id_tripod.pub
 Contains the ECDSA, authenticator-hosted ECDSA, Ed25519,
 authenticator-hosted Ed25519, MLDSA44-ED25519,
-or RSA public key for authentication.
+RSA or tripod public key for authentication.
 The contents of this file should be added to
 .Pa ~/.ssh/authorized_keys
 on all machines

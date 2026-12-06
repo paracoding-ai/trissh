@@ -413,6 +413,7 @@ Specifies which algorithms are allowed for signing of certificates
 by certificate authorities (CAs).
 The default is:
 .Bd -literal -offset indent
+ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
 ssh-ed25519,ecdsa-sha2-nistp256,
 ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
 sk-ssh-ed25519@openssh.com,
@@ -821,6 +822,8 @@ character, then the specified signature algorithms will be placed at
 the head of the default set.
 The default for this option is:
 .Bd -literal -offset 3n
+ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
+ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
@@ -881,8 +884,9 @@ The defaults are
 .Pa /etc/ssh/ssh_host_ecdsa_key ,
 .Pa /etc/ssh/ssh_host_ed25519_key ,
 .Pa /etc/ssh/ssh_host_mldsa44_ed25519_key ,
+.Pa /etc/ssh/ssh_host_rsa_key
 and
-.Pa /etc/ssh/ssh_host_rsa_key .
+.Pa /etc/ssh/ssh_host_tripod_key .
 .Pp
 Note that
 .Xr sshd 8
@@ -910,6 +914,8 @@ Specifies the host key signature algorithms
 that the server offers.
 The default for this option is:
 .Bd -literal -offset 3n
+ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
+ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
@@ -1109,6 +1115,8 @@ ecdh-sha2-nistp384
 .It
 ecdh-sha2-nistp521
 .It
+mceliece348864-mlkem768-x25519-sha512@paracoding.ai
+.It
 mlkem768nistp256-sha256
 .It
 mlkem768x25519-sha256
@@ -1120,11 +1128,18 @@ sntrup761x25519-sha512@openssh.com
 .Pp
 The default is:
 .Bd -literal -offset indent
+mceliece348864-mlkem768-x25519-sha512@paracoding.ai,
 mlkem768x25519-sha256,
 sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,
 curve25519-sha256,curve25519-sha256@libssh.org,
 ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521
 .Ed
+.Pp
+.Dq mceliece348864-mlkem768-x25519-sha512@paracoding.ai
+is trissh's three-family exchange: Classic McEliece 348864, ML-KEM-768 and
+X25519, with the session key derived from all three secrets by SHA-512.
+Its client public keys total 262,336 bytes, so the client sends them as three
+fixed-size messages, and the upload repeats on every rekey.
 .Pp
 The list of supported key exchange algorithms may also be obtained using
 .Qq ssh -Q KexAlgorithms .
@@ -1784,6 +1799,8 @@ character, then the specified algorithms will be placed at the head of the
 default set.
 The default for this option is:
 .Bd -literal -offset 3n
+ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
+ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
