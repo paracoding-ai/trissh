@@ -4,6 +4,6 @@
 TV=regress/misc/trissh-vectors
 
 $(TV)/trissh-vectors$(EXEEXT): $(LIBCOMPAT) libssh.a $(TV)/trissh-vectors.o
-	$(LD) -o $@ $(TV)/trissh-vectors.o $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS)
+	$(LD) -o $@ $(TV)/trissh-vectors.o $(LDFLAGS) -lssh -lopenbsd-compat $(LIBS) $(CHANNELLIBS)
 
 trissh-vectors: $(TV)/trissh-vectors$(EXEEXT)
