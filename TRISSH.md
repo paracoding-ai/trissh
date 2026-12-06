@@ -104,6 +104,17 @@ overload.
 and refuses the key if any half does not match. Upstream's composite types skip this
 check, so a damaged key file produces bad signatures instead of a load error.
 
+**One accepted encoding.** ECDSA's `r` and `s` must be minimal RFC 4251 mpints, and `s`
+must be in low-S form (`s <= n/2`); signing always emits that form. OpenSSH's mpint
+reader also accepts redundant leading zero bytes, and ECDSA accepts `(r, n - s)` as
+well as `(r, s)`, so without these rules one tripod signature had many byte-different
+valid forms. Found by the Lean model (`formal/`), checked by the unit tests.
+
+**Signing checks its own work.** The ML-DSA-87 and SLH-DSA components are verified
+before a signature is released, so a fault during signing (which can leak key
+material from hash-based and lattice signatures) never produces a signature. This
+adds about one SLH-DSA-128f verification, 1 to 2 ms, per signature.
+
 ## Three-family key exchange
 
 Name: `mceliece348864-mlkem768-x25519-sha512@paracoding.ai`
@@ -149,8 +160,12 @@ client generates a key pair; the server only encapsulates. Measured in this buil
 | Decapsulate | client | 16 ms |
 
 So an unauthenticated peer cannot make the server burn CPU with this exchange. What
-the server does have to do is receive and hold up to 261 KB per unauthenticated
-connection, about 26 MB in total under the default `MaxStartups` limit of 100.
+the server does have to do is receive and hold the key pieces and the large packets
+that carry them. Measured on a 1 GB e2-micro with 120 simultaneous connection
+attempts, peak sshd memory (PSS) was 135 MB with the three-family exchange against
+42 MB with upstream's `mlkem768x25519-sha256` (tripod host key) and 17 MB with
+upstream's exchange and an Ed25519 host key: roughly 2 MB per in-flight three-family
+exchange. `MaxStartups` (default 10:30:100) bounds how many there can be.
 
 ### Costs
 
@@ -247,6 +262,27 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
   grows from 332 to 365 tests with the new exchange included.
 - **Upstream regress tests** (`make tests LTESTS="kextype rekey keytype keyscan"`):
   pass, with the new exchange and tripod included in each loop.
+
+### Formal model and differential fuzzing (Lean 4)
+
+`formal/` is a Lean 4 model of the server's receive path for the three-family exchange,
+the wire encoding of the ECDSA leg, the session-key combiner and the fixed sizes. Lean's
+kernel re-checks every theorem on every pipeline run. Among them: the server never
+buffers more than one McEliece key; under strict KEX it replies if and only if the first
+three messages are exactly PART1, PART2 and INIT; unexpected messages change nothing (or,
+under strict KEX, end the connection); a well-formed message never trips the packet
+limit; the combiner input is unambiguous. The executable model is fuzzed against the real
+sshd from the same build (`formal/difffuzz.py`): random message sequences, the model's
+prediction (reply, closed, open) compared with what the server did.
+
+### Lab stress testing (December 5-6, 2026)
+
+Three Spot e2-micro VMs and the production server, all running trissh on port 22: 2 GiB
+transfers, client and server processes killed mid-transfer and resumed (`sftp reput`,
+`rsync --partial`), reboots with transfers in flight, rekey storms (67 three-family
+exchanges in one session), bursts of 120 parallel logins, 300 sequential logins (no
+listener growth), hostile and fuzzed key-exchange input, and a stock OpenSSH client
+against trissh. The full log is kept with the fleet's operations repository.
 
 ## Found along the way (upstream)
 
