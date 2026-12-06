@@ -13,7 +13,7 @@ rc=0
 trap '[ -f $W/pid ] && kill $(cat $W/pid) 2>/dev/null; rm -rf $W' EXIT
 INC="-I. -Iopenbsd-compat -D_GNU_SOURCE -DHAVE_CONFIG_H -DOPENSSL_API_COMPAT=0x10100000L"
 
-# TRISSH_TEST_CFLAGS / TRISSH_TEST_LDFLAGS: a sanitizer build (ops/trissh-lab/asan.sh) passes its flags
+# TRISSH_TEST_CFLAGS / TRISSH_TEST_LDFLAGS: a sanitizer build (regress/lab/asan.sh) passes its flags
 # here so these two test programs link against the instrumented library and run instrumented.
 echo "== tripod signature unit tests"
 cc ${TRISSH_TEST_CFLAGS:--O1} $INC -o $W/test_tripod regress/unittests/tripod/test_tripod.c \
@@ -63,7 +63,10 @@ MaxStartups 100
 LogLevel DEBUG1
 EOC
 $P/sbin/sshd -f $W/cfg -E $W/sshd.log && sleep 1
-python3 regress/trissh-kex-malformed.py 127.0.0.1 "$PORT" $W/sshd.log | tail -3 || rc=1
+# Not through a pipe: the test's own exit status must decide, not tail's.
+python3 regress/trissh-kex-malformed.py 127.0.0.1 "$PORT" $W/sshd.log > $W/hostile.out 2>&1; t=$?
+tail -3 $W/hostile.out
+[ $t -eq 0 ] || { grep -E '^FAIL' $W/hostile.out; rc=1; }
 if grep -qiE 'segfault|signal 11|signal 6|stack smashing|core dumped' $W/sshd.log; then
 	echo "FAIL server crashed during hostile-client test"; rc=1
 fi

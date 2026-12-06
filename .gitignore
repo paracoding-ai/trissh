@@ -44,3 +44,5 @@ aclocal.m4
 ChangeLog
 **/*.0
 regress/misc/trissh-vectors/trissh-vectors
+__pycache__/
+*.pyc
