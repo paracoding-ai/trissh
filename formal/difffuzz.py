@@ -39,7 +39,7 @@ def mlkem_ok(pk):
             return False
     return True
 
-SIZES = [0, 1, 3, 4, 5, SMALL - 1, SMALL, SMALL + 1, PART - 1, PART, PART + 1, m.OLD_PART, 8 * PART + SMALL]
+SIZES = [0, 1, 3, 4, 5, SMALL - 1, SMALL, SMALL + 1, PART - 1, PART, PART + 1, m.BIG_PART, 8 * PART + SMALL]
 TYPES = [30, 30, 32, 32, 32, 32, 33, 31, 34]
 NEED = {32: PART, 30: SMALL}
 

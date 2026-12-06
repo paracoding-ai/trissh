@@ -19,10 +19,10 @@ import time
 KEX = b"mceliece348864-mlkem768-x25519-sha512@paracoding.ai"
 PART = 32640          # one of eight McEliece key pieces
 NPARTS = 8
-OLD_PART = 130560     # the earlier two-piece format, now refused
+BIG_PART = 130560     # an oversized piece: four pieces' worth in one message
 SMALL = 1216
 MSG_DISCONNECT, MSG_UNIMPLEMENTED, MSG_KEXINIT = 1, 3, 20
-MSG_INIT, MSG_REPLY, MSG_PART, MSG_OLD_PART2 = 30, 31, 32, 33
+MSG_INIT, MSG_REPLY, MSG_PART, MSG_OTHER33 = 30, 31, 32, 33
 
 
 def sshstr(b):
@@ -126,8 +126,8 @@ CASES = [
     ("INIT one byte long", False, pieces() + [msg(MSG_INIT, small(SMALL + 1))]),
     ("INIT carrying the whole 262336-byte key (oversized packet)", False,
      [msg(MSG_INIT, sshstr(os.urandom(NPARTS * PART + SMALL)))]),
-    ("old two-piece format (130560-byte pieces as 32 and 33)", False,
-     [msg(MSG_PART, piece(OLD_PART)), msg(MSG_OLD_PART2, piece(OLD_PART)), msg(MSG_INIT, small())]),
+    ("two oversized 130560-byte pieces (as 32, then 33)", False,
+     [msg(MSG_PART, piece(BIG_PART)), msg(MSG_OTHER33, piece(BIG_PART)), msg(MSG_INIT, small())]),
     ("pieces in order, INIT skipped, a ninth piece", False, pieces() + [msg(MSG_PART, piece())]),
     ("right sizes, garbage ML-KEM/X25519 keys", False, pieces() + [msg(MSG_INIT, small())]),
 ]

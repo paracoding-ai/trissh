@@ -153,10 +153,6 @@ eighth piece, then INIT. A malformed expected message ends the key exchange; any
 message is treated like any unexpected key exchange message (ignored, or fatal under
 strict KEX). This is also the format we intend to propose for standardization.
 
-Builds from before December 6, 2026 sent two 130,560-byte pieces as messages 32 and 33,
-which relied on OpenSSH's 256 KiB packet limit. They do not interoperate with current
-builds on this exchange.
-
 ### The server never does the expensive operation
 
 Classic McEliece key generation is slow and encapsulation is very fast. Only the
