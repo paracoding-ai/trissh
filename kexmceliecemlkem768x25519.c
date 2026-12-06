@@ -32,11 +32,12 @@
  * hash that the server's host key signs.
  *
  * Only the client ever generates a McEliece key pair (tens of milliseconds);
- * the server only encapsulates (tens of microseconds), so an unauthenticated
- * peer cannot make the server do the expensive operation.
+ * the server only encapsulates (about a tenth of a millisecond), so an
+ * unauthenticated peer cannot make the server do the expensive operation.
  *
- * C is larger than an SSH packet, so kexgen.c sends the McEliece public key
- * as two fixed-size pieces ahead of the usual KEX_ECDH_INIT message.
+ * C is larger than the 32768-byte payload every SSH implementation must
+ * accept (RFC 4253 6.1), so kexgen.c sends the McEliece public key as eight
+ * fixed-size pieces of 32640 bytes ahead of the usual KEX_ECDH_INIT message.
  *
  * mceliece348864 public keys have no padding bits, so every 261120-byte
  * string is a well-formed public key and there is nothing to validate.
