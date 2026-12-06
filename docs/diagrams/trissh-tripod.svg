@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" role="img" aria-label="tripod signature: one signature made of three">
+<title>tripod signature: one signature made of three</title>
+<defs><marker id="aink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14181f"/></marker><marker id="acurve" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker><marker id="alattice" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0d9467"/></marker><marker id="acode" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d06a10"/></marker><marker id="ahash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7445d6"/></marker></defs>
+<rect width="1200" height="820" rx="18" fill="#ffffff"/>
+<g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" style="font-feature-settings:'calt' 0">
+<text x="40" y="58" font-size="28" font-weight="750" fill="#14181f" text-anchor="start">Tripod: one signature made of three</text>
+<text x="40" y="88" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai. Forging one means breaking lattices, hash functions and elliptic curves together.</text>
+<rect x="40" y="124" width="170" height="58" rx="10" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="125" y="159" font-size="16" font-weight="700" fill="#14181f" text-anchor="middle">Message M</text>
+<line x1="212" y1="153" x2="286" y2="153" stroke="#14181f" stroke-width="2" marker-end="url(#aink)"/>
+<rect x="290" y="124" width="620" height="58" rx="10" fill="#14181f"/>
+<text x="600" y="150" font-size="16" font-weight="650" fill="#ffffff" text-anchor="middle">M′ = Prefix ‖ Label ‖ 0x00 ‖ SHA-512(M)</text>
+<text x="600" y="171" font-size="12.5" font-weight="400" fill="#c9cfd8" text-anchor="middle">the composite prefix and label bind every part to this exact composite</text>
+<text x="930" y="150" font-size="12.5" font-weight="500" fill="#5b6472" text-anchor="start">Label = TRIPSIG-MLDSA87-SLHDSA-</text>
+<text x="930" y="168" font-size="12.5" font-weight="500" fill="#5b6472" text-anchor="start">SHA2-128F-ECDSA-P384-SHA512</text>
+<path d="M600 184 C 600 206, 200 204, 200 224" fill="none" stroke="#0d9467" stroke-width="2" marker-end="url(#alattice)"/>
+<rect x="40" y="228" width="320" height="128" rx="12" fill="#e2f6ee" stroke="#0d9467" stroke-width="1.5"/>
+<rect x="40" y="228" width="6" height="128" rx="3" fill="#0d9467"/>
+<text x="62" y="260" font-size="18" font-weight="750" fill="#14181f" text-anchor="start">ML-DSA-87</text>
+<text x="62" y="286" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">signs M′, context = Label</text>
+<text x="62" y="306" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">randomized</text>
+<text x="62" y="336" font-size="14" font-weight="700" fill="#0d9467" text-anchor="start">4,627 bytes</text>
+<line x1="200" y1="358" x2="200" y2="384" stroke="#0d9467" stroke-width="2" marker-end="url(#alattice)"/>
+<rect x="70" y="388" width="260" height="40" rx="8" fill="#ffffff" stroke="#0d9467" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="200" y="413" font-size="13.5" font-weight="600" fill="#0d9467" text-anchor="middle">Verify before release</text>
+<path d="M600 184 C 600 206, 600 204, 600 224" fill="none" stroke="#7445d6" stroke-width="2" marker-end="url(#ahash)"/>
+<rect x="440" y="228" width="320" height="128" rx="12" fill="#f1ebff" stroke="#7445d6" stroke-width="1.5"/>
+<rect x="440" y="228" width="6" height="128" rx="3" fill="#7445d6"/>
+<text x="462" y="260" font-size="18" font-weight="750" fill="#14181f" text-anchor="start">SLH-DSA-SHA2-128f</text>
+<text x="462" y="286" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">signs M′, context = Label</text>
+<text x="462" y="306" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">randomized, about 27 ms</text>
+<text x="462" y="336" font-size="14" font-weight="700" fill="#7445d6" text-anchor="start">17,088 bytes</text>
+<line x1="600" y1="358" x2="600" y2="384" stroke="#7445d6" stroke-width="2" marker-end="url(#ahash)"/>
+<rect x="470" y="388" width="260" height="40" rx="8" fill="#ffffff" stroke="#7445d6" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="600" y="413" font-size="13.5" font-weight="600" fill="#7445d6" text-anchor="middle">Verify before release</text>
+<path d="M600 184 C 600 206, 1000 204, 1000 224" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#acurve)"/>
+<rect x="840" y="228" width="320" height="128" rx="12" fill="#e9f0ff" stroke="#2563eb" stroke-width="1.5"/>
+<rect x="840" y="228" width="6" height="128" rx="3" fill="#2563eb"/>
+<text x="862" y="260" font-size="18" font-weight="750" fill="#14181f" text-anchor="start">ECDSA P-384</text>
+<text x="862" y="286" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">signs M′ with SHA-384</text>
+<text x="862" y="306" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">minimal r and s</text>
+<text x="862" y="336" font-size="14" font-weight="700" fill="#2563eb" text-anchor="start">r, s: about 100 bytes</text>
+<line x1="1000" y1="358" x2="1000" y2="384" stroke="#2563eb" stroke-width="2" marker-end="url(#acurve)"/>
+<rect x="870" y="388" width="260" height="40" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="1000" y="413" font-size="13.5" font-weight="600" fill="#2563eb" text-anchor="middle">Normalize to low-S (s ≤ n/2)</text>
+<text x="40" y="484" font-size="16" font-weight="700" fill="#14181f" text-anchor="start">Signature blob, drawn to scale: about 21,876 bytes</text>
+<rect x="40" y="500" width="238" height="46" rx="4" fill="#0d9467"/>
+<text x="54" y="529" font-size="14" font-weight="650" fill="#ffffff" text-anchor="start">ML-DSA-87  4,627 bytes</text>
+<rect x="278" y="500" width="852" height="46" rx="4" fill="#7445d6"/>
+<text x="292" y="529" font-size="14" font-weight="650" fill="#ffffff" text-anchor="start">SLH-DSA-SHA2-128f  17,088 bytes</text>
+<rect x="1130" y="500" width="30" height="46" rx="4" fill="#2563eb"/>
+<text x="1160" y="572" font-size="12.5" font-weight="400" fill="#5b6472" text-anchor="end">ECDSA r and s (about 100 bytes) widened so they show</text>
+<text x="40" y="640" font-size="18" font-weight="750" fill="#14181f" text-anchor="start">Verifying</text>
+<rect x="40" y="660" width="250" height="50" rx="10" fill="#e2f6ee" stroke="#0d9467" stroke-width="1.5"/>
+<text x="165" y="691" font-size="14" font-weight="650" fill="#14181f" text-anchor="middle">ML-DSA-87 verifies</text>
+<text x="310" y="692" font-size="15" font-weight="700" fill="#5b6472" text-anchor="middle">and</text>
+<rect x="330" y="660" width="250" height="50" rx="10" fill="#f1ebff" stroke="#7445d6" stroke-width="1.5"/>
+<text x="455" y="691" font-size="14" font-weight="650" fill="#14181f" text-anchor="middle">SLH-DSA verifies</text>
+<text x="600" y="692" font-size="15" font-weight="700" fill="#5b6472" text-anchor="middle">and</text>
+<rect x="620" y="660" width="250" height="50" rx="10" fill="#e9f0ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="745" y="691" font-size="14" font-weight="650" fill="#14181f" text-anchor="middle">ECDSA verifies, one encoding</text>
+<line x1="912" y1="685" x2="946" y2="685" stroke="#14181f" stroke-width="2" marker-end="url(#aink)"/>
+<rect x="950" y="660" width="210" height="50" rx="10" fill="#14181f"/>
+<text x="1055" y="691" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">accept</text>
+<text x="40" y="760" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">Public key 2,781 bytes: ML-DSA-87 2,592 + SLH-DSA 32 + P-384 point 97, plus framing. Loading a private key re-derives</text>
+<text x="40" y="782" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">all three public keys and refuses the key if any half does not match.</text>
+</g></svg>

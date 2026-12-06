@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" role="img" aria-label="trissh architecture: three families of math behind both halves of SSH">
+<title>trissh architecture: three families of math behind both halves of SSH</title>
+<defs><marker id="aink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14181f"/></marker><marker id="acurve" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker><marker id="alattice" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0d9467"/></marker><marker id="acode" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d06a10"/></marker><marker id="ahash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7445d6"/></marker></defs>
+<rect width="1200" height="780" rx="18" fill="#ffffff"/>
+<g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" style="font-feature-settings:'calt' 0">
+<text x="40" y="58" font-size="28" font-weight="750" fill="#14181f" text-anchor="start">trissh at a glance</text>
+<text x="40" y="88" font-size="16" font-weight="400" fill="#5b6472" text-anchor="start">Both halves of SSH rest on three unrelated families of math. An attacker has to break all three at once.</text>
+<rect x="40" y="124" width="200" height="556" rx="14" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="140" y="162" font-size="20" font-weight="750" fill="#14181f" text-anchor="middle">Client</text>
+<text x="140" y="186" font-size="14" font-weight="500" fill="#5b6472" text-anchor="middle">ssh, built from trissh</text>
+<rect x="60" y="600" width="160" height="56" rx="8" fill="#ffffff" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="140" y="624" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="middle">tripod key</text>
+<text x="140" y="644" font-size="12.5" font-weight="400" fill="#5b6472" text-anchor="middle">~/.ssh/id_tripod</text>
+<rect x="960" y="124" width="200" height="556" rx="14" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="1060" y="162" font-size="20" font-weight="750" fill="#14181f" text-anchor="middle">Server</text>
+<text x="1060" y="186" font-size="14" font-weight="500" fill="#5b6472" text-anchor="middle">sshd, built from trissh</text>
+<rect x="980" y="600" width="160" height="56" rx="8" fill="#ffffff" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="1060" y="624" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="middle">tripod key</text>
+<text x="1060" y="644" font-size="12.5" font-weight="400" fill="#5b6472" text-anchor="middle">ssh_host_tripod_key</text>
+<text x="280" y="160" font-size="18" font-weight="750" fill="#14181f" text-anchor="start">1   Key exchange: agree on a secret session key</text>
+<line x1="242" y1="196" x2="958" y2="196" stroke="#14181f" stroke-width="2" marker-end="url(#aink)"/>
+<text x="600" y="186" font-size="13.5" font-weight="500" fill="#5b6472" text-anchor="middle">public keys from all three (262 KB, sent as PART1, PART2, INIT)</text>
+<rect x="280" y="218" width="200" height="62" rx="10" fill="#e9f0ff" stroke="#2563eb" stroke-width="1.5"/>
+<rect x="280" y="218" width="6" height="62" rx="3" fill="#2563eb"/>
+<text x="298" y="245" font-size="16" font-weight="700" fill="#14181f" text-anchor="start">X25519</text>
+<text x="298" y="267" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">elliptic curve</text>
+<rect x="493" y="218" width="200" height="62" rx="10" fill="#e2f6ee" stroke="#0d9467" stroke-width="1.5"/>
+<rect x="493" y="218" width="6" height="62" rx="3" fill="#0d9467"/>
+<text x="511" y="245" font-size="16" font-weight="700" fill="#14181f" text-anchor="start">ML-KEM-768</text>
+<text x="511" y="267" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">lattice (FIPS 203)</text>
+<rect x="706" y="218" width="200" height="62" rx="10" fill="#fff0e1" stroke="#d06a10" stroke-width="1.5"/>
+<rect x="706" y="218" width="6" height="62" rx="3" fill="#d06a10"/>
+<text x="724" y="245" font-size="16" font-weight="700" fill="#14181f" text-anchor="start">Classic McEliece</text>
+<text x="724" y="267" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">code-based (348864)</text>
+<path d="M380 280 C 380 300, 600 296, 600 314" fill="none" stroke="#2563eb" stroke-width="2"/>
+<path d="M593 280 C 593 300, 600 296, 600 314" fill="none" stroke="#0d9467" stroke-width="2"/>
+<path d="M806 280 C 806 300, 600 296, 600 314" fill="none" stroke="#d06a10" stroke-width="2"/>
+<rect x="400" y="314" width="400" height="44" rx="10" fill="#14181f"/>
+<text x="600" y="342" font-size="15.5" font-weight="650" fill="#ffffff" text-anchor="middle">K = SHA-512( McEliece ‖ ML-KEM ‖ X25519 )</text>
+<line x1="958" y1="392" x2="242" y2="392" stroke="#14181f" stroke-width="2" marker-end="url(#aink)"/>
+<text x="600" y="382" font-size="13.5" font-weight="500" fill="#5b6472" text-anchor="middle">ciphertexts + reply signed with the server's tripod host key</text>
+<text x="280" y="446" font-size="18" font-weight="750" fill="#14181f" text-anchor="start">2   Authentication: each side proves who it is</text>
+<line x1="958" y1="480" x2="242" y2="480" stroke="#14181f" stroke-width="2" marker-end="url(#aink)"/>
+<text x="600" y="470" font-size="13.5" font-weight="500" fill="#5b6472" text-anchor="middle">server proves itself with its tripod host key</text>
+<rect x="280" y="502" width="200" height="62" rx="10" fill="#e9f0ff" stroke="#2563eb" stroke-width="1.5"/>
+<rect x="280" y="502" width="6" height="62" rx="3" fill="#2563eb"/>
+<text x="298" y="529" font-size="16" font-weight="700" fill="#14181f" text-anchor="start">ECDSA P-384</text>
+<text x="298" y="551" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">elliptic curve</text>
+<rect x="493" y="502" width="200" height="62" rx="10" fill="#e2f6ee" stroke="#0d9467" stroke-width="1.5"/>
+<rect x="493" y="502" width="6" height="62" rx="3" fill="#0d9467"/>
+<text x="511" y="529" font-size="16" font-weight="700" fill="#14181f" text-anchor="start">ML-DSA-87</text>
+<text x="511" y="551" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">lattice (FIPS 204)</text>
+<rect x="706" y="502" width="200" height="62" rx="10" fill="#f1ebff" stroke="#7445d6" stroke-width="1.5"/>
+<rect x="706" y="502" width="6" height="62" rx="3" fill="#7445d6"/>
+<text x="724" y="529" font-size="16" font-weight="700" fill="#14181f" text-anchor="start">SLH-DSA-128f</text>
+<text x="724" y="551" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">hash-based (FIPS 205)</text>
+<text x="600" y="590" font-size="13.5" font-weight="600" fill="#14181f" text-anchor="middle">one tripod signature = all three; it verifies only if every one of them does</text>
+<line x1="242" y1="632" x2="958" y2="632" stroke="#14181f" stroke-width="2" marker-end="url(#aink)"/>
+<text x="600" y="622" font-size="13.5" font-weight="500" fill="#5b6472" text-anchor="middle">you prove yourself with your tripod user key</text>
+<rect x="40" y="716" width="14" height="14" rx="3" fill="#e9f0ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="62" y="728" font-size="13.5" font-weight="500" fill="#5b6472" text-anchor="start">Elliptic curves</text>
+<rect x="188.0" y="716" width="14" height="14" rx="3" fill="#e2f6ee" stroke="#0d9467" stroke-width="1.5"/>
+<text x="210.0" y="728" font-size="13.5" font-weight="500" fill="#5b6472" text-anchor="start">Lattices</text>
+<rect x="282.8" y="716" width="14" height="14" rx="3" fill="#fff0e1" stroke="#d06a10" stroke-width="1.5"/>
+<text x="304.8" y="728" font-size="13.5" font-weight="500" fill="#5b6472" text-anchor="start">Error-correcting codes</text>
+<rect x="484.0" y="716" width="14" height="14" rx="3" fill="#f1ebff" stroke="#7445d6" stroke-width="1.5"/>
+<text x="506.0" y="728" font-size="13.5" font-weight="500" fill="#5b6472" text-anchor="start">Hash functions</text>
+<text x="1160" y="728" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="end">With a stock OpenSSH peer, both sides fall back to upstream algorithms.</text>
+</g></svg>

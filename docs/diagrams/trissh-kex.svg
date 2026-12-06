@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1060" viewBox="0 0 1200 1060" role="img" aria-label="trissh three-family key exchange">
+<title>trissh three-family key exchange</title>
+<defs><marker id="aink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14181f"/></marker><marker id="acurve" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker><marker id="alattice" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0d9467"/></marker><marker id="acode" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d06a10"/></marker><marker id="ahash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7445d6"/></marker></defs>
+<rect width="1200" height="1060" rx="18" fill="#ffffff"/>
+<g font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" style="font-feature-settings:'calt' 0">
+<text x="40" y="58" font-size="28" font-weight="750" fill="#14181f" text-anchor="start">The three-family key exchange</text>
+<text x="40" y="88" font-size="15" font-weight="400" fill="#5b6472" text-anchor="start">mceliece348864-mlkem768-x25519-sha512@paracoding.ai. Same shape as OpenSSH's mlkem768x25519-sha256, with a third KEM.</text>
+<rect x="110" y="116" width="180" height="50" rx="10" fill="#14181f"/>
+<text x="200" y="148" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Client</text>
+<line x1="200" y1="166" x2="200" y2="1000" stroke="#d4d9e1" stroke-width="3"/>
+<rect x="910" y="116" width="180" height="50" rx="10" fill="#14181f"/>
+<text x="1000" y="148" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Server</text>
+<line x1="1000" y1="166" x2="1000" y2="1000" stroke="#d4d9e1" stroke-width="3"/>
+<rect x="35.0" y="186" width="330" height="112" rx="10" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="51.0" y="216" font-size="14" font-weight="700" fill="#14181f" text-anchor="start">Generate three key pairs:</text>
+<text x="51.0" y="238" font-size="14" font-weight="600" fill="#d06a10" text-anchor="start">Classic McEliece (78 ms)</text>
+<text x="51.0" y="260" font-size="14" font-weight="600" fill="#0d9467" text-anchor="start">ML-KEM-768</text>
+<text x="51.0" y="282" font-size="14" font-weight="600" fill="#2563eb" text-anchor="start">X25519</text>
+<line x1="202" y1="350" x2="996" y2="350" stroke="#d06a10" stroke-width="2.5" marker-end="url(#acode)"/>
+<text x="224" y="340" font-size="14.5" font-weight="750" fill="#d06a10" text-anchor="start">PART1 (32)</text>
+<text x="330" y="340" font-size="14" font-weight="500" fill="#14181f" text-anchor="start">McEliece public key, first half</text>
+<text x="976" y="340" font-size="14" font-weight="600" fill="#5b6472" text-anchor="end">exactly 130,560 bytes</text>
+<line x1="202" y1="416" x2="996" y2="416" stroke="#d06a10" stroke-width="2.5" marker-end="url(#acode)"/>
+<text x="224" y="406" font-size="14.5" font-weight="750" fill="#d06a10" text-anchor="start">PART2 (33)</text>
+<text x="330" y="406" font-size="14" font-weight="500" fill="#14181f" text-anchor="start">McEliece public key, second half</text>
+<text x="976" y="406" font-size="14" font-weight="600" fill="#5b6472" text-anchor="end">exactly 130,560 bytes</text>
+<line x1="202" y1="482" x2="996" y2="482" stroke="#14181f" stroke-width="2.5" marker-end="url(#aink)"/>
+<text x="224" y="472" font-size="14.5" font-weight="750" fill="#14181f" text-anchor="start">INIT (30)</text>
+<text x="330" y="472" font-size="14" font-weight="500" fill="#14181f" text-anchor="start">ML-KEM-768 key 1,184 + X25519 key 32</text>
+<text x="976" y="472" font-size="14" font-weight="600" fill="#5b6472" text-anchor="end">exactly 1,216 bytes</text>
+<rect x="835.0" y="520" width="330" height="90" rx="10" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="851.0" y="550" font-size="14" font-weight="700" fill="#14181f" text-anchor="start">Only the next expected message</text>
+<text x="851.0" y="572" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">has a handler. Anything else</text>
+<text x="851.0" y="594" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">ends the key exchange.</text>
+<rect x="835.0" y="632" width="330" height="156" rx="10" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="851.0" y="662" font-size="14" font-weight="600" fill="#d06a10" text-anchor="start">Encapsulate McEliece (0.1 ms)</text>
+<text x="851.0" y="684" font-size="14" font-weight="600" fill="#0d9467" text-anchor="start">Encapsulate ML-KEM-768</text>
+<text x="851.0" y="706" font-size="14" font-weight="600" fill="#2563eb" text-anchor="start">X25519 shared secret</text>
+<text x="851.0" y="728" font-size="14" font-weight="700" fill="#14181f" text-anchor="start">K = SHA-512(three secrets)</text>
+<text x="851.0" y="750" font-size="14" font-weight="400" fill="#14181f" text-anchor="start">Sign the exchange hash with</text>
+<text x="851.0" y="772" font-size="14" font-weight="400" fill="#14181f" text-anchor="start">the tripod host key</text>
+<rect x="420.0" y="552" width="360" height="134" rx="10" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="436.0" y="582" font-size="14" font-weight="700" fill="#14181f" text-anchor="start">Why two pieces?</text>
+<text x="436.0" y="604" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">The client's keys total 262,336 bytes,</text>
+<text x="436.0" y="626" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">one SSH packet carries at most 262,144.</text>
+<text x="436.0" y="648" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">Sizes are fixed by the algorithm name:</text>
+<text x="436.0" y="670" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">no lengths or offsets are negotiated.</text>
+<line x1="998" y1="830" x2="204" y2="830" stroke="#14181f" stroke-width="2.5" marker-end="url(#aink)"/>
+<text x="224" y="820" font-size="14.5" font-weight="750" fill="#14181f" text-anchor="start">REPLY (31)</text>
+<text x="330" y="820" font-size="14" font-weight="500" fill="#14181f" text-anchor="start">tripod host key, ciphertexts (96 + 1,088) and X25519 key (32), tripod signature</text>
+<rect x="35.0" y="852" width="330" height="90" rx="10" fill="#f6f7f9" stroke="#d4d9e1" stroke-width="1.5"/>
+<text x="51.0" y="882" font-size="14" font-weight="700" fill="#14181f" text-anchor="start">Verify all three signatures</text>
+<text x="51.0" y="904" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">Decapsulate McEliece (16 ms), ML-KEM</text>
+<text x="51.0" y="926" font-size="14" font-weight="400" fill="#5b6472" text-anchor="start">X25519: the same K</text>
+<line x1="204" y1="978" x2="996" y2="978" stroke="#14181f" stroke-width="2.5" marker-end="url(#aink)" marker-start="url(#aink)"/>
+<text x="600" y="968" font-size="14.5" font-weight="700" fill="#14181f" text-anchor="middle">NEWKEYS: encrypted session keyed by K</text>
+<text x="40" y="1035" font-size="13.5" font-weight="400" fill="#5b6472" text-anchor="start">Only the client generates a McEliece key pair. The server only encapsulates, so an unauthenticated client cannot make it do the expensive work.</text>
+</g></svg>
