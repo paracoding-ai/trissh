@@ -9,6 +9,8 @@
  * 5. a private key whose halves do not belong together is refused
  *    (one test per component: ML-DSA seed, SLH-DSA key, ECDSA scalar)
  * 6. truncated and over-long signatures are refused
+ * 7. the ECDSA leg has exactly one accepted encoding: r and s must be minimal
+ *    mpints and s must be in low-S form (s <= n/2); signing always emits low-S
  */
 
 #include "includes.h"
@@ -19,6 +21,8 @@
 
 #include <openssl/evp.h>
 #include <openssl/ec.h>
+#include <openssl/bn.h>
+#include <openssl/obj_mac.h>
 
 #include "sshbuf.h"
 #include "ssherr.h"
@@ -67,6 +71,87 @@ flip(const struct sshkey *k, const u_char *sig, size_t slen,
 	    verify(k, t, slen, m, mlen) == SSH_ERR_INVALID_FORMAT ||
 	    verify(k, t, slen, m, mlen) == SSH_ERR_LIBCRYPTO_ERROR, msg);
 	free(t);
+}
+
+/* order n of the P-384 group */
+static const BIGNUM *
+p384_order(void)
+{
+	static EC_GROUP *g;
+
+	if (g == NULL)
+		g = EC_GROUP_new_by_curve_name(NID_secp384r1);
+	return g == NULL ? NULL : EC_GROUP_get0_order(g);
+}
+
+/* append BIGNUM v as an SSH mpint string, optionally with one redundant 0x00 byte */
+static int
+put_mpint(struct sshbuf *out, const BIGNUM *v, int pad)
+{
+	struct sshbuf *t = sshbuf_new(), *p = sshbuf_new();
+	const u_char *d;
+	size_t len;
+	int r = -1;
+
+	if (t == NULL || p == NULL || sshbuf_put_bignum2(t, v) != 0 ||
+	    sshbuf_get_string_direct(t, &d, &len) != 0)
+		goto done;
+	if ((pad && sshbuf_put_u8(p, 0) != 0) || sshbuf_put(p, d, len) != 0)
+		goto done;
+	r = sshbuf_put_stringb(out, p);
+ done:
+	sshbuf_free(t);
+	sshbuf_free(p);
+	return r;
+}
+
+/*
+ * Re-encode a tripod signature: same ML-DSA and SLH-DSA parts, ECDSA r and s
+ * re-written (optionally with a redundant leading zero, or s -> n - s).
+ * If sp is not NULL, also return s as read.
+ */
+static int
+rebuild(const u_char *sig, size_t slen, int pad_r, int pad_s, int flip_s,
+    u_char **out, size_t *olen, BIGNUM **sp)
+{
+	struct sshbuf *b = sshbuf_from(sig, slen), *inner = NULL;
+	struct sshbuf *ni = sshbuf_new(), *no = sshbuf_new();
+	char *name = NULL;
+	BIGNUM *r = NULL, *s = NULL;
+	int ret = -1;
+
+	*out = NULL;
+	if (b == NULL || ni == NULL || no == NULL ||
+	    sshbuf_get_cstring(b, &name, NULL) != 0 ||
+	    sshbuf_froms(b, &inner) != 0 ||
+	    sshbuf_put(ni, sshbuf_ptr(inner), MLDSA_SIG + SLH_SIG) != 0 ||
+	    sshbuf_consume(inner, MLDSA_SIG + SLH_SIG) != 0 ||
+	    sshbuf_get_bignum2(inner, &r) != 0 ||
+	    sshbuf_get_bignum2(inner, &s) != 0)
+		goto done;
+	if (flip_s && !BN_sub(s, p384_order(), s))
+		goto done;
+	if (put_mpint(ni, r, pad_r) != 0 || put_mpint(ni, s, pad_s) != 0 ||
+	    sshbuf_put_cstring(no, name) != 0 || sshbuf_put_stringb(no, ni) != 0)
+		goto done;
+	if ((*out = malloc(sshbuf_len(no))) == NULL)
+		goto done;
+	memcpy(*out, sshbuf_ptr(no), sshbuf_len(no));
+	*olen = sshbuf_len(no);
+	if (sp != NULL) {
+		*sp = s;
+		s = NULL;
+	}
+	ret = 0;
+ done:
+	free(name);
+	BN_free(r);
+	BN_free(s);
+	sshbuf_free(b);
+	sshbuf_free(inner);
+	sshbuf_free(ni);
+	sshbuf_free(no);
+	return ret;
 }
 
 /* serialize k's private key, then reload it with one component swapped */
@@ -158,6 +243,48 @@ main(void)
 	CHECK(verify(k, t, slen + 1, msg, sizeof(msg)) != 0,
 	    "signature with trailing byte is rejected");
 	free(t);
+
+	/* 7. one accepted encoding of the ECDSA leg */
+	{
+		u_char *e = NULL;
+		size_t elen = 0;
+		BIGNUM *sv = NULL, *half = BN_dup(p384_order());
+		int i, low = 1;
+
+		BN_rshift1(half, half);
+		CHECK(rebuild(sig, slen, 0, 0, 0, &e, &elen, NULL) == 0 &&
+		    verify(k, e, elen, msg, sizeof(msg)) == 0,
+		    "control: canonical re-encoding still verifies");
+		free(e);
+		CHECK(rebuild(sig, slen, 1, 0, 0, &e, &elen, NULL) == 0 &&
+		    verify(k, e, elen, msg, sizeof(msg)) != 0,
+		    "ECDSA r with a redundant leading zero byte is rejected");
+		free(e);
+		CHECK(rebuild(sig, slen, 0, 1, 0, &e, &elen, NULL) == 0 &&
+		    verify(k, e, elen, msg, sizeof(msg)) != 0,
+		    "ECDSA s with a redundant leading zero byte is rejected");
+		free(e);
+		CHECK(rebuild(sig, slen, 0, 0, 1, &e, &elen, NULL) == 0 &&
+		    verify(k, e, elen, msg, sizeof(msg)) != 0,
+		    "high-S twin (r, n - s) of a valid signature is rejected");
+		free(e);
+		for (i = 0; i < 24; i++) {
+			u_char *s2 = NULL;
+			size_t l2 = 0;
+
+			if (sshkey_sign(k, &s2, &l2, msg, sizeof(msg),
+			    NULL, NULL, NULL, 0) != 0 ||
+			    rebuild(s2, l2, 0, 0, 0, &e, &elen, &sv) != 0 ||
+			    BN_cmp(sv, half) > 0)
+				low = 0;
+			free(s2);
+			free(e);
+			BN_free(sv);
+			sv = NULL;
+		}
+		CHECK(low, "24 fresh signatures are all in low-S form");
+		BN_free(half);
+	}
 
 	/* public round trip */
 	b = sshbuf_new();
