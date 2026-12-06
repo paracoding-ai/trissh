@@ -14,6 +14,10 @@ fi
 # start after kex and corrupt at different offsets
 tries=10
 startoffset=6100
+# trissh: with the small host key above, and in builds that only have
+# curve25519 (no OpenSSL, or C89 without 64-bit integers), everything sshd
+# sends with a 4 KB reply ends before startoffset, so nothing is corrupted.
+# An 8 KB reply keeps the corrupted bytes inside the stream in every build.
 macs=`${SSH} -Q mac`
 # The following are not MACs, but ciphers with integrated integrity. They are
 # handled specially below.
@@ -25,7 +29,9 @@ macs="$macs `${SSH} -Q cipher-auth`"
 #	>> $OBJ/ssh_proxy
 
 # sshd-command for proxy (see test-exec.sh)
-cmd="$SUDO env SSH_SK_HELPER="$SSH_SK_HELPER" sh ${OBJ}/sshd-log-wrapper.sh -i -f $OBJ/sshd_proxy"
+# trissh: pass TEST_SSH_SSHD_ENV as test-exec.sh does, so settings such as the
+# tcmalloc CI job's TCMALLOC_STACKTRACE_METHOD reach sshd through sudo.
+cmd="$SUDO env SSH_SK_HELPER="$SSH_SK_HELPER" ${TEST_SSH_SSHD_ENV} sh ${OBJ}/sshd-log-wrapper.sh -i -f $OBJ/sshd_proxy"
 
 for m in $macs; do
 	trace "test $tid: mac $m"
@@ -55,7 +61,7 @@ for m in $macs; do
 		verbose "test $tid: $m @$off"
 		${SSH} $macopt -F $OBJ/ssh_proxy -o "$pxy" \
 		    -oServerAliveInterval=1 -oServerAliveCountMax=30 \
-		    999.999.999.999 'printf "%4096s" " "' >/dev/null
+		    999.999.999.999 'printf "%8192s" " "' >/dev/null
 		if [ $? -eq 0 ]; then
 			fail "ssh -m $m succeeds with bit-flip at $off"
 		fi
