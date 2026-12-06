@@ -1,0 +1,13 @@
+# /etc/trissh/sshd_config -- trissh's sshd on port 22, installed by regress/lab/lab-install.sh.
+#
+# Settings here come FIRST because sshd keeps the first value it reads; everything else comes from
+# Ubuntu's own /etc/ssh/sshd_config (and its sshd_config.d), so trissh behaves exactly like the stock
+# server it replaces: same port, same PAM, same authorized_keys, same host keys.
+PidFile /run/trissh-sshd.pid
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/trissh/ssh_host_tripod_key
+# Never penalize the IAP tunnel range (every IAP login shares it) or the local health probe.
+PerSourcePenaltyExemptList 35.235.240.0/20,127.0.0.1/32,::1/128
+Include /etc/ssh/sshd_config

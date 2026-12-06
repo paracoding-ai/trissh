@@ -1,0 +1,6 @@
+[Unit]
+Description=Keep the selected sshd (trissh or stock OpenSSH) running on port 22
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sshd-impl-apply enforce

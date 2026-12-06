@@ -1,0 +1,10 @@
+[Unit]
+Description=Reload trissh when the system sshd configuration changes (Ubuntu, Google guest agent)
+
+[Path]
+PathChanged=/etc/ssh/sshd_config
+PathChanged=/etc/ssh/sshd_config.d
+PathChanged=/etc/trissh/sshd_config
+
+[Install]
+WantedBy=multi-user.target

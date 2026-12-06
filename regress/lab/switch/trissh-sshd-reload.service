@@ -1,0 +1,6 @@
+[Unit]
+Description=Reload trissh after a configuration change (the reload tests the config first)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'systemctl is-active -q trissh-sshd.service && systemctl reload trissh-sshd.service || true'

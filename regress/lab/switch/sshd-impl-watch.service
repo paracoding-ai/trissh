@@ -1,0 +1,12 @@
+[Unit]
+Description=Watch the sshd-impl metadata switch and apply changes within seconds
+After=network-online.target sshd-impl.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/sbin/sshd-impl-watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

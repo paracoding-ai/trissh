@@ -1,0 +1,12 @@
+[Unit]
+Description=Re-read the sshd-impl metadata switch at boot (trissh or stock OpenSSH on port 22)
+After=network-online.target ssh.socket
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sshd-impl-apply apply
+SuccessExitStatus=1
+
+[Install]
+WantedBy=multi-user.target

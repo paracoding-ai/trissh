@@ -245,18 +245,26 @@ track every header dependency: after changing `sshkey.h` or `kex.h`, run
 
 ## Tests
 
+The complete list, with how to run each test, is in [TESTING.md](TESTING.md).
+
 On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
 (December 5, 2026). `regress/trissh-tests.sh` runs all the trissh-specific ones.
 
 - **SLH-DSA:** all 1,248 NIST ACVP test vectors pass in the vendored library.
-- **Classic McEliece:** the vendored code reproduces the official NIST known-answer
-  digest; a pin test guards against later changes.
+- **Classic McEliece:** NIST's known-answer test (official digest) and a pin test; a
+  constant-time check under Valgrind with every secret byte marked; and an independent
+  Python implementation written from the specification, which reproduces NIST's answers for
+  mceliece348864 and mceliece348864f and our test vectors byte for byte
+  ([regress/misc/mceliece-py](regress/misc/mceliece-py)). Review:
+  [mceliece/AUDIT.md](mceliece/AUDIT.md).
+- **Test vectors** ([regress/misc/trissh-vectors](regress/misc/trissh-vectors)): a complete
+  key exchange and a tripod signature, checked again by a separate program.
 - **Tripod unit tests:** 32/32. One flipped byte in *each* component is rejected, as
   are truncation, trailing bytes, wrong key, wrong message and keys assembled from
   mismatched halves. Signing is randomized. The ECDSA leg has exactly one accepted
   encoding: a canonical re-encoding verifies, while `r` or `s` with a redundant zero
   byte and the high-S twin `(r, n - s)` are rejected. Fresh signatures are always low-S.
-- **Hostile client** (`regress/trissh-kex-malformed.py`): 17/17. A raw client sends
+- **Hostile client** (`regress/trissh-kex-malformed.py`): 18/18 and a positive control. A raw client sends
   the key pieces out of order, repeated, one byte short or long, empty, with
   trailing data, with a lying length field, as one oversized packet, and at the
   right sizes with garbage keys. The server never completes the exchange, never
@@ -268,8 +276,8 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
   certificates, and a stock OpenSSH 9.6 client connecting to an `sshd` built from trissh.
 - **Upstream unit tests** (`make unit`): every suite passes. The key exchange suite
   grows from 332 to 365 tests with the new exchange included.
-- **Upstream regress tests** (`make tests LTESTS="kextype rekey keytype keyscan"`):
-  pass, with the new exchange and tripod included in each loop.
+- **Upstream regress tests** (`make tests`, the whole suite): pass on every build, with the
+  new exchange and tripod included in every loop over key types and key exchanges.
 - **AddressSanitizer + UndefinedBehaviorSanitizer:** every test above, with leak
   detection on for the trissh tests, runs clean. Upstream's unit tests run with
   `detect_leaks=0`, as upstream's own sanitizer CI does, because one of them leaks in
@@ -314,8 +322,9 @@ listener growth), hostile and fuzzed key-exchange input, and a stock OpenSSH cli
 against trissh. Every step passed on the final build, including the reboots: each
 machine came back with trissh on port 22. In parallel bursts on a 1 GB e2-micro, about
 half of 120 simultaneous logins are refused by OpenSSH's `MaxStartups` early drop
-(10:30:100), as designed. The others log in. The full log is kept with the fleet's
-operations repository.
+(10:30:100), as designed. The others log in. Re-run in full on 2a08cb4 (December 6).
+The tools are in [regress/lab](regress/lab) and every run is in
+[regress/lab/TEST-LOG.md](regress/lab/TEST-LOG.md); [TESTING.md](TESTING.md) describes them all.
 
 ## Found along the way (upstream)
 

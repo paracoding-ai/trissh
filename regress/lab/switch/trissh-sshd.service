@@ -1,0 +1,24 @@
+[Unit]
+Description=trissh sshd on port 22 (selected by the sshd-impl metadata switch)
+Documentation=https://github.com/paracoding-ai/trissh
+After=network.target auditd.service ssh.service ssh.socket
+Conflicts=ssh.service ssh.socket
+ConditionPathExists=/opt/trissh/sbin/sshd
+
+[Service]
+# Stopping Ubuntu's ssh.service (Conflicts=) removes /run/sshd, which can race with our own
+# RuntimeDirectory; re-create it before every start.
+ExecStartPre=/usr/bin/install -d -m 0755 /run/sshd
+ExecStartPre=/opt/trissh/sbin/sshd -t -f /etc/trissh/sshd_config
+ExecStart=/opt/trissh/sbin/sshd -D -f /etc/trissh/sshd_config
+ExecReload=/opt/trissh/sbin/sshd -t -f /etc/trissh/sshd_config
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=process
+Restart=on-failure
+RestartPreventExitStatus=255
+RuntimeDirectory=sshd
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+
+[Install]
+WantedBy=multi-user.target

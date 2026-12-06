@@ -1,0 +1,94 @@
+# trissh test log
+
+Every test run during the security review of December 5-6, 2026, with its result and what it
+led to. Rows are in the order they were run; commit hashes refer to this repository. Times are
+UTC. The tools are in this directory and are described in [TESTING.md](../../TESTING.md).
+
+Setup: three Spot e2-micro VMs (2 shared vCPU, 1 GB, Ubuntu 24.04, no external IP) and a
+production server (2 vCPU, 14 GB), all running trissh as the system sshd on port 22 through the
+`switch/` files. The orchestrator is the production server; it reaches the lab VMs through Google's
+IAP, and the lab reaches it through an `ssh -R` reverse tunnel into a temporary key-only account.
+
+## Deployment and lab, first build (d611a487)
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Production config on a side port; stock OpenSSH 9.6 client and trissh client | both log in; the stock client sees the same Ed25519 host key; the trissh client gets the three-family exchange and the tripod host key |
+| 2 | Flip the `sshd-impl` metadata switch trissh -> openssh -> trissh | applied in about 1 s each way |
+| 3 | First real reboot of the production server | FAIL-SAFE: stayed on stock OpenSSH because the config test needed /run/sshd before it existed. Fixed in the switch files, re-verified |
+| 4 | Ubuntu restarts its own ssh.service (as an apt update would) | trissh stopped through Conflicts=; the enforce timer restarted it |
+| 5 | Key exchange between all six lab pairs, trissh clients | every pair: three-family exchange, tripod host key, login OK |
+| 6 | Stock Ubuntu OpenSSH 9.6 client -> trissh server, login and 200 MiB scp | OK (it negotiates upstream's sntrup761x25519), intact |
+| 7 | 2 GiB scp lab1 -> lab2, RekeyLimit 256M | 21.1 s (about 100 MB/s), intact |
+| 8 | sftp client SIGKILLed mid-upload, then `reput` | resumed intact |
+| 9 | Server sshd-session SIGKILL mid-rsync | NOT EXERCISED: the transfer finished before the kill (fixed in row 16) |
+| 10 | Rekey storm: 512 MiB with RekeyLimit 8M | 67 three-family key exchanges in one session, intact |
+| 11 | 40 and 120 parallel logins against an e2-micro | some refused by OpenSSH's MaxStartups early drop, in every configuration; the listener never restarted |
+| 12 | 300 sequential logins | 0 failed; listener RSS 7,268 -> 7,272 KiB (no leak) |
+| 13 | Memory, 120 parallel logins: trissh default vs upstream exchange vs upstream exchange + Ed25519 | peak sshd PSS 135 MB vs 42 MB vs 17 MB. FINDING: about 2 MB per in-flight trissh connection, more than TRISSH.md implied; documented |
+| 14 | Hostile client (17 cases) + 3,000-iteration mutation fuzzer | listener answering afterwards; 0 crash markers |
+| 15 | First reboot of all lab VMs | FINDING: two came up on Ubuntu's sshd. Google's guest agent restarts ssh.service at every boot, which (through Conflicts=) stopped trissh for about 2 minutes. Fixed: ssh.service and ssh.socket are masked while trissh is selected |
+| 16 | Kills at 5 s: sftp client, then the server's sshd-session (both privilege-separation processes) | sftp: 509 MB across, `reput` intact. Server kill: first rsync failed with 614 MB across, resumed intact |
+| 17 | Reboot of all lab VMs after the fix, plus a real preemption of the production server | trissh started at boot every time; the guest agent's restart was refused (masked) |
+| 18 | Reboot the receiver, then the sender, mid-transfer (boot ids checked) | both came back on trissh and resumed intact |
+
+## Formal model and the review fixes
+
+| # | Test | Result |
+|---|---|---|
+| 19 | Lean 4 model (`formal/`) | every theorem checked by Lean's kernel |
+| 20 | Differential fuzzing, model vs real sshd, 160 cases | 0 disagreements, 0 crashes |
+| 21 | New tripod checks against the unfixed code (78796c6) | FINDING in our harness: CI printed "28/32 passed" and stayed green, because `tail` supplied the exit status. Fixed (54e4806); the same checks then failed as they should |
+| 22 | The ECDSA-encoding fix (2744e21): minimal mpints, low-S, verify-before-release | tripod 32/32, end to end 11/11, Lean proofs pass |
+| 23 | Differential fuzzing, 300 cases | FINDING in the MODEL: for a junk INIT followed by a good one (non-strict), the server correctly ignored the first and replied; the model predicted a close because it kept one ML-KEM flag per connection. Flag moved onto each INIT, proofs re-checked, regression cases added (635f375) |
+| 24 | Full CI on 6384ad0 | all green; 300 fuzzing cases, 0 disagreements |
+| 25 | ASan/UBSan, leak detection on for every trissh test | 0 reports. Harness fixes on the way: no seccomp sandbox under ASan (its sigaltstack call is correctly refused), and upstream's unit tests run with detect_leaks=0 as upstream's CI does |
+| 26 | Valgrind memcheck, built like upstream's Valgrind CI | no invalid access or uninitialized use in any process; transfers intact; the only "definite" leaks are one-time startup allocations in unmodified upstream code |
+| 27 | Full lab campaign on 6384ad0 | every step passed (as rows 5-18, with kills at 540 MB and 613 MB, 67/67 rekeys, flat listener memory, reboots) |
+| 28 | Parallel-login bursts, clean re-run | 120 at once: 57 ok, 63 dropped by MaxStartups (10:30:100), 0 errors. Earlier variance came from PerSourcePenalties state carried between steps. Tripod signing 28.5 -> 30 ms with verify-before-release |
+
+## Eight-piece key transport (f65fbe9)
+
+| # | Test | Result |
+|---|---|---|
+| 29 | The McEliece key sent as eight 32,640-byte pieces (message 32), so every message fits RFC 4253's 32,768-byte payload minimum | code, Lean model, hostile client, fuzzers, docs and man pages changed together |
+| 30 | Lean model re-proved | reply iff eight valid pieces then a valid INIT; bounded buffer; size theorems against RFC 4253; only Lean's standard axioms |
+| 31 | Full CI | hostile client 19/19 (18 cases and a positive control); 600 fuzzing cases, 0 disagreements, 0 crashes |
+| 32 | Hostile client + 3,000-iteration fuzzer against the deployed server | 19/19; 0 replies to fuzzed input; listener alive |
+| 33 | ASan/UBSan and Valgrind | 0 reports; no memory errors |
+| 34 | Speed and memory (`kexmem.sh`) | handshake 163-164 ms; peak sshd PSS with 120 simultaneous handshakes 6.6-8.6 MB |
+
+## OpenSSH's full test suite, Classic McEliece review, re-test (2a08cb4)
+
+| # | Test | Result |
+|---|---|---|
+| 35 | Upstream's GitHub CI matrix (about 100 jobs) | FINDING: our CI had run only 4 of OpenSSH's regression tests. Failures: tripod key names unknown to three upstream test scripts; integrity.sh corrupting bytes inside the 22 KB tripod host-key signature instead of after key exchange; an OpenSSL-only function that broke LibreSSL and OpenBSD builds; McEliece code that was not valid C89 |
+| 36 | Fixes (95e2389..a45387c, fac2f1b, 3788967) | LibreSSL-compatible call; test scripts know tripod keys; integrity.sh uses an Ed25519 host key; C89-clean McEliece; CI now runs `make tests` (the whole suite) on every build, and deploy waits for it |
+| 37 | Classic McEliece review (mceliece/AUDIT.md) | diff against PQClean: only the listed changes. NIST known-answer test added to CI |
+| 38 | Constant-time check, secrets marked for Valgrind | FINDING: key generation shifted by the secret pivot positions. Replaced by mask arithmetic (d792827); NIST answer unchanged; the check now runs in CI |
+| 39 | Secrets in stack arrays | cleared with explicit_bzero (45e041b) |
+| 40 | Independent Python Classic McEliece from the specification (`regress/misc/mceliece-py`) | reproduces NIST's answers for mceliece348864 and mceliece348864f and our key-exchange vector byte for byte; in CI |
+| 41 | Test vectors (`regress/misc/trissh-vectors`) | generated by trissh's code; 55 independent checks pass; in CI |
+| 42 | Full CI on 2a08cb4 | all green, including the whole OpenSSH suite |
+| 43 | Full lab campaign on 2a08cb4 | every step passed: all six pairs (again after rebooting everything); stock client; 2 GiB; sftp kill at 510 MB and server kill at 622 MB, both resumed intact; 67/67 rekeys; 300 logins, listener 7,264 -> 7,268 KiB; hostile 19/19 and 3,000 fuzz iterations, 0 replies, 0 crash markers; reboots mid-transfer resumed intact |
+| 44 | Lab -> production through the reverse tunnel | FINDING in our harness: 128 MiB finished before the kill, so the interruption was never exercised (also true of row 27). Now 1 GiB killed at 3 s: 247 MB across, resumed intact |
+| 45 | ASan/UBSan | 0 reports |
+| 46 | Valgrind | 5/5 runs, transfers intact, no memory errors; leaks only at the same upstream startup sites |
+| 47 | Speed and memory | handshake 168 ms; peak PSS 9.8 MB with 120 simultaneous handshakes; no meaningful change |
+
+## Findings and fixes
+
+| Where | Finding | Status |
+|---|---|---|
+| tripod (Lean model) | the ECDSA leg had several valid encodings: redundant mpint zeros and (r, n - s) | fixed: minimal mpints and low-S required, always signed that way |
+| tripod (review) | no protection against fault attacks on the post-quantum components | fixed: ML-DSA-87 and SLH-DSA verified before release (about 1.5 ms) |
+| Classic McEliece | shifts by secret pivot positions in key generation | fixed, constant-time check in CI |
+| Classic McEliece | secrets left in stack arrays | fixed |
+| build | OpenSSL-only call broke LibreSSL and OpenBSD | fixed |
+| upstream tests | trissh broke four OpenSSH tests our CI never ran | fixed; CI runs the whole suite |
+| CI | a failing tripod test did not fail the build | fixed |
+| Lean model | one ML-KEM flag per connection instead of per INIT | fixed, proofs re-checked |
+| deployment | guest agent restarts Ubuntu's sshd at boot, displacing trissh | fixed in the switch files |
+| deployment | first boot stayed on stock OpenSSH (config test before /run/sshd existed) | fixed in the switch files |
+| documentation | per-connection memory under pre-auth load understated | documented |
+| lab harness | two kill-and-resume steps finished before the kill | fixed: larger files, earlier kills |

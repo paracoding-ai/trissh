@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+# sshd-impl-watch -- long-polls the GCE metadata server and runs sshd-impl-apply as soon as the
+# instance attribute `sshd-impl` changes, so a flip made with gcloud takes effect in seconds.
+import json, subprocess, time, urllib.request
+
+URL = ("http://metadata.google.internal/computeMetadata/v1/instance/attributes/"
+       "?recursive=true&wait_for_change=true&timeout_sec=300")
+UNSET = object()
+etag, last = "0", UNSET
+while True:
+    try:
+        req = urllib.request.Request(URL + "&last_etag=" + etag, headers={"Metadata-Flavor": "Google"})
+        with urllib.request.urlopen(req, timeout=330) as r:
+            etag = r.headers.get("ETag", etag)
+            cur = (json.loads(r.read().decode() or "{}") or {}).get("sshd-impl")
+        if last is not UNSET and cur != last:
+            print("sshd-impl changed: %r -> %r" % (last, cur), flush=True)
+            subprocess.run(["/usr/local/sbin/sshd-impl-apply", "apply"])
+        last = cur
+    except Exception as e:
+        print("metadata watch error: %s" % e, flush=True)
+        time.sleep(10)

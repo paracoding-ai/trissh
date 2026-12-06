@@ -1,0 +1,62 @@
+# Testing trissh
+
+Everything trissh is tested with: what each test checks, the tool that runs it, how to run
+it yourself, and what it has found. Results of every run are in
+[regress/lab/TEST-LOG.md](regress/lab/TEST-LOG.md). This is our own testing, not an
+independent audit.
+
+## On every build (CI)
+
+Every commit is built and tested before it is deployed or published; any failure stops it.
+
+| Test | Checks | Tool |
+|---|---|---|
+| OpenSSH's own tests | `make unit` and the complete regression suite (`make tests`), with tripod keys and the three-family exchange in every loop that covers key types and key exchanges | upstream's `regress/` |
+| Tripod unit tests (32) | one flipped byte in each component, truncation, trailing data, wrong key or message, mixed key halves, exactly one accepted ECDSA encoding, low-S signing | `regress/unittests/tripod/test_tripod.c` |
+| Classic McEliece known answers | NIST's known-answer test for mceliece348864f must give the official digest `9b17b21b...` | `regress/unittests/tripod/test_mceliece_kat.c` |
+| Classic McEliece pin | the same code under a second deterministic generator | `regress/unittests/tripod/test_mceliece.c` |
+| Classic McEliece timing | key generation, encapsulation and decapsulation (valid and altered ciphertexts) under Valgrind with every secret byte marked: any branch, address or shift that depends on a secret fails | `regress/unittests/tripod/test_mceliece_ct.c` |
+| Independent Classic McEliece | a Python implementation written from the specification must reproduce NIST's answers for mceliece348864 and mceliece348864f and our key-exchange vector byte for byte | `regress/misc/mceliece-py/` |
+| Test vectors | a complete key exchange and a tripod signature from trissh's own code; 55 checks by a separate program (X25519, the combiner, the piece split, encodings, M', ECDSA, low-S) | `regress/misc/trissh-vectors/` |
+| End to end (11) | real sshd and ssh: tripod host and user keys, the three-family exchange by default, rekeys, fallback, ssh-agent, refusals, ssh-keyscan, certificates, a stock OpenSSH client | `regress/trissh-e2e.sh` |
+| Hostile client (18 + control) | key pieces out of order, repeated, short, long, empty, oversized, with lying lengths, with garbage keys; never a completed exchange, never a crash, a normal login afterwards | `regress/trissh-kex-malformed.py` |
+| Formal model | Lean 4 re-checks every theorem about the receive path, the ECDSA encoding, the combiner and the sizes | `formal/` |
+| Model vs server | 300 random message sequences: the Lean model's prediction must match what the real sshd from the same build does | `formal/difffuzz.py` |
+
+`regress/trissh-tests.sh` runs the trissh tests against an installed build. The CI
+configuration is `.gitlab-ci.yml`; upstream's GitHub workflows run the same OpenSSH suite on
+Linux, macOS, Windows (Cygwin), the BSDs and Solaris with OpenSSL and LibreSSL.
+
+## Before a release
+
+| Test | Checks | Tool |
+|---|---|---|
+| Lab campaign | three VMs and a production server, all on trissh: every pair, a stock client, 2 GiB transfers, client and server processes killed mid-transfer and resumed, rekey storms, parallel and sequential logins with memory tracking, the hostile client and a 3,000-iteration fuzzer, reboots in the middle of transfers and of everything at once, a crash scan | `regress/lab/campaign.sh` |
+| AddressSanitizer + UndefinedBehaviorSanitizer | every trissh test and upstream's unit tests, leak detection on | `regress/lab/asan.sh` |
+| Valgrind memcheck | sshd and every child, ssh and sftp, through logins, a transfer with rekeys and an sftp round trip | `regress/lab/plain-build.sh`, `regress/lab/valgrind.sh` |
+| Speed and memory | handshake time; peak sshd memory with 120 handshakes in flight | `regress/lab/kexmem.sh` |
+| Code review | the vendored Classic McEliece against its specification | `mceliece/AUDIT.md` |
+
+How to run them: [regress/lab/README.md](regress/lab/README.md).
+
+## What testing found
+
+Each of these was found by a test above and is fixed; details in the test log.
+
+- Tripod's ECDSA leg had more than one valid encoding (the Lean model).
+- No protection against fault attacks on the post-quantum signatures (review): every ML-DSA-87
+  and SLH-DSA signature is now verified before it is released.
+- Classic McEliece key generation shifted by secret values (the timing check), and left secrets
+  in memory (review).
+- trissh broke four of OpenSSH's own tests and the LibreSSL build (upstream's CI).
+- A failing tripod test did not fail the build (CI itself), and our Lean model kept one
+  ML-KEM flag per connection where the server keeps one per message (model-vs-server fuzzing).
+- Running trissh as the system sshd on Google Cloud: the guest agent displaced it at boot,
+  and the first boot stayed on stock OpenSSH (lab reboots).
+- Two of our own kill-and-resume steps finished before the kill (lab), and now use larger files.
+
+## Last full run
+
+Build 2a08cb4, December 6, 2026: CI all green including the whole OpenSSH suite; every lab step
+passed; ASan/UBSan 0 reports; Valgrind no memory errors; handshake 168 ms, peak memory 9.8 MB
+with 120 handshakes in flight.

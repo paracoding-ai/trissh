@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# sshd-impl-apply -- choose which sshd owns port 22 on this VM: trissh (/opt/trissh, trissh-sshd.service)
+# or Ubuntu's stock OpenSSH (ssh.socket / ssh.service).
+#
+# THE SWITCH is the instance metadata attribute `sshd-impl`:
+#   trissh            -> trissh-sshd is ENABLED and runs at boot; Ubuntu's ssh.socket is disabled
+#   anything else     -> stock OpenSSH (ssh.socket enabled, trissh-sshd disabled)
+#   attribute absent  -> stock OpenSSH
+#   metadata server unreachable -> nothing changes
+#
+# ROLL BACK FROM ANYWHERE, no login needed (sshd-impl-watch applies it within seconds; a stopped VM
+# picks it up at boot):
+#   gcloud compute instances add-metadata <instance> --zone=<zone> --metadata=sshd-impl=openssh
+#
+# There is no automatic fallback to OpenSSH, by design: trissh comes up on its own,
+# and the gcloud metadata switch is the way back. The one automatic action that remains is
+# `enforce`, run every 2 minutes: if the selected server is not running (for example an Ubuntu
+# openssh-server update restarted ssh.service, which stops trissh through Conflicts=), it is started
+# again. It never changes which server is selected.
+#
+# Modes: apply (default) | enforce | --after-install | --status
+set -uo pipefail
+MODE="${1:-apply}"
+CFG=/etc/trissh/sshd_config
+STATE=/var/lib/trissh
+MDURL=http://metadata.google.internal/computeMetadata/v1/instance/attributes/sshd-impl
+mkdir -p "$STATE"
+
+log() { logger -t sshd-impl -- "$*" 2>/dev/null || true; echo "sshd-impl: $*"; }
+
+# prints trissh | openssh | unknown
+want() {
+  if [ -e /etc/trissh/force-openssh ]; then echo openssh; return; fi
+  local body code
+  body="$(mktemp)"
+  code="$(curl -sS -m 5 -o "$body" -w '%{http_code}' -H 'Metadata-Flavor: Google' "$MDURL" 2>/dev/null || echo 000)"
+  case "$code" in
+    200) if [ "$(cat "$body")" = trissh ]; then echo trissh; else echo openssh; fi ;;
+    404) echo openssh ;;
+    *)   echo unknown ;;
+  esac
+  rm -f "$body"
+}
+
+current() { if systemctl is-enabled -q trissh-sshd.service 2>/dev/null; then echo trissh; else echo openssh; fi; }
+
+banner() { timeout 5 bash -c 'exec 3<>/dev/tcp/127.0.0.1/22; head -c 7 <&3' 2>/dev/null | grep -q '^SSH-2.0'; }
+
+to_openssh() {
+  systemctl disable trissh-sshd.service >/dev/null 2>&1 || true
+  systemctl unmask ssh.service ssh.socket >/dev/null 2>&1 || true
+  systemctl enable ssh.socket >/dev/null 2>&1 || true
+  systemctl stop trissh-sshd.service 2>/dev/null || true
+  systemctl start ssh.socket || true
+  log "stock OpenSSH selected"
+}
+
+to_trissh() {
+  if [ ! -x /opt/trissh/sbin/sshd ]; then log "trissh is not installed; leaving port 22 as it is"; return 1; fi
+  # sshd -t checks the privilege separation directory, which does not exist at boot until a
+  # server has run (measured 2026-12-05 22:44Z).
+  install -d -m 0755 /run/sshd
+  if ! /opt/trissh/sbin/sshd -t -f "$CFG" 2>"$STATE/last-config-error"; then
+    log "trissh config test FAILED, so trissh cannot start: $(head -c 300 "$STATE/last-config-error"). Leaving port 22 on stock OpenSSH."
+    to_openssh; return 1
+  fi
+  systemctl enable trissh-sshd.service >/dev/null 2>&1
+  systemctl disable ssh.socket ssh.service >/dev/null 2>&1 || true
+  # MASK Ubuntu's units while trissh is selected. Measured 2026-12-06 00:14Z on a lab VM: at
+  # every boot the Google guest agent's OS Login module runs reload-or-restart on the ssh
+  # service, which STARTS a stopped ssh.service and, through Conflicts=, stops trissh. A masked
+  # unit cannot be started by anything (guest agent, apt postinst); to_openssh unmasks.
+  systemctl mask ssh.service ssh.socket >/dev/null 2>&1 || true
+  systemctl stop ssh.service ssh.socket >/dev/null 2>&1 || true
+  if [ "${1:-start}" = restart ]; then
+    systemctl restart trissh-sshd.service || true
+  else
+    systemctl start trissh-sshd.service || true
+  fi
+  sleep 1
+  if systemctl is-active -q trissh-sshd.service && banner; then
+    log "trissh selected and running on 22 (revision $(cat /opt/trissh/REVISION 2>/dev/null || echo unknown))"
+    return 0
+  fi
+  log "WARN: trissh selected but not answering on 22 yet; systemd keeps restarting it"
+  return 1
+}
+
+case "$MODE" in
+  apply|--after-install)
+    w="$(want)"
+    case "$w" in
+      trissh)  if [ "$MODE" = --after-install ]; then to_trissh restart; else to_trissh start; fi; exit $? ;;
+      openssh) to_openssh ;;
+      unknown) log "metadata server not answering; keeping $(current)" ;;
+    esac
+    ;;
+  enforce)
+    w="$(want)"; [ "$w" = unknown ] && w="$(current)"
+    if [ "$w" = trissh ]; then
+      if ! systemctl is-enabled -q trissh-sshd.service || ! systemctl is-active -q trissh-sshd.service \
+         || [ "$(systemctl is-enabled ssh.service 2>/dev/null)" != masked ]; then
+        log "enforce: trissh is selected but not running or not protected; fixing"; to_trissh start || true
+      fi
+    else
+      if systemctl is-enabled -q trissh-sshd.service || systemctl is-active -q trissh-sshd.service || ! banner; then
+        log "enforce: stock OpenSSH is selected; restoring it"; to_openssh
+      fi
+    fi
+    ;;
+  --status)
+    echo "selected=$(want) enabled=$(current) trissh-sshd=$(systemctl is-active trissh-sshd.service) ssh.socket=$(systemctl is-active ssh.socket)/$(systemctl is-enabled ssh.socket 2>/dev/null) ssh.service=$(systemctl is-active ssh.service)/$(systemctl is-enabled ssh.service 2>/dev/null) revision=$(cat /opt/trissh/REVISION 2>/dev/null || echo none)"
+    ss -ltnp 'sport = :22' 2>/dev/null | tail -n +2
+    ;;
+  *) echo "usage: $0 [apply|enforce|--after-install|--status]" >&2; exit 2 ;;
+esac
