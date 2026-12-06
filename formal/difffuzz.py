@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Differential fuzzing: the Lean model of the trissh server receive path vs a real sshd.
 
-Each iteration sends a random sequence of key-exchange messages (PART1/PART2/INIT/other types,
+Each iteration sends a random sequence of key-exchange messages (key pieces, INIT and other types,
 boundary and random sizes, honest, lying and missing length prefixes, normal and strict KEX,
 valid and invalid ML-KEM public keys) to a real sshd, classifies what the server did (reply,
 closed, open), asks the Lean model (trissh_model, built from formal/) what it predicts for the
@@ -94,7 +94,7 @@ def main():
         if rng.random() < 0.5:
             seq = [(t, make_body(t, rng, mv)) for t in (rng.choice(TYPES) for _ in range(rng.randint(1, 12)))]
         else:
-            # start from the valid PART1, PART2, INIT and mutate it
+            # start from the valid sequence (eight key pieces, then INIT) and mutate it
             seq = [(32, m.sshstr(os.urandom(PART))) for _ in range(8)] + [
                    (30, m.sshstr(mlkem_pk(mv, rng) + os.urandom(32)))]
             for _ in range(rng.choice([0, 0, 1, 1, 2])):
