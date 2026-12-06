@@ -15,7 +15,9 @@ INC="-I. -Iopenbsd-compat -D_GNU_SOURCE -DHAVE_CONFIG_H -DOPENSSL_API_COMPAT=0x1
 echo "== tripod signature unit tests"
 cc -O1 $INC -o $W/test_tripod regress/unittests/tripod/test_tripod.c \
     ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat \
-    -lssh -lopenbsd-compat -lssh -lopenbsd-compat -lcrypto -lz && $W/test_tripod | tail -1 || rc=1
+    -lssh -lopenbsd-compat -lssh -lopenbsd-compat -lcrypto -lz \
+    && { $W/test_tripod > $W/test_tripod.out; t=$?; tail -1 $W/test_tripod.out; \
+         [ $t -eq 0 ] || { grep -E '^(FAIL|not ok)' $W/test_tripod.out; false; }; } || rc=1
 
 echo "== Classic McEliece pin test"
 cc -O2 $INC -DTRISSH_MCELIECE_TEST_RNG -o $W/test_mceliece \
