@@ -73,7 +73,7 @@ cat $OBJ/host_ca_key.pub $OBJ/host_ca_key2.pub > $OBJ/host_revoked_ca
 PLAIN_TYPES=""
 for i in $SSH_KEYTYPES; do
 	case "$i" in
-	*@openssh.com*)	t="$i" ;;
+	*@openssh.com*|*@paracoding.ai)	t="$i" ;;
 	*)		t=`echo "$i" | sed 's/^ssh-//'` ;;
 	esac
 	if [ -z "$PLAIN_TYPES" ]; then
