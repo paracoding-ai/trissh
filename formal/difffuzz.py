@@ -85,7 +85,22 @@ def main():
     for _ in range(n):
         strict = rng.random() < 0.5
         mv = rng.random() < 0.7
-        seq = [(t, make_body(t, rng, mv)) for t in (rng.choice(TYPES) for _ in range(rng.randint(1, 5)))]
+        if rng.random() < 0.5:
+            seq = [(t, make_body(t, rng, mv)) for t in (rng.choice(TYPES) for _ in range(rng.randint(1, 5)))]
+        else:
+            # start from the valid PART1, PART2, INIT and mutate it
+            seq = [(32, m.sshstr(os.urandom(PART))), (33, m.sshstr(os.urandom(PART))),
+                   (30, m.sshstr(mlkem_pk(mv, rng) + os.urandom(32)))]
+            for _ in range(rng.choice([0, 0, 1, 1, 2])):
+                op = rng.random()
+                if op < 0.25 and len(seq) > 1:
+                    i, j = rng.sample(range(len(seq)), 2); seq[i], seq[j] = seq[j], seq[i]
+                elif op < 0.5:
+                    t = rng.choice(TYPES); seq.insert(rng.randrange(len(seq) + 1), (t, make_body(t, rng, mv)))
+                elif op < 0.65 and len(seq) > 1:
+                    seq.pop(rng.randrange(len(seq)))
+                else:
+                    i = rng.randrange(len(seq)); t = seq[i][0]; seq[i] = (t, make_body(t, rng, mv))
         # the model's ML-KEM flag: what the server will see in an exactly-sized INIT
         ok = all(mlkem_ok(b[4:4 + 1184]) for t, b in seq
                  if t == 30 and len(b) == 4 + SMALL and int.from_bytes(b[:4], "big") == SMALL) 
