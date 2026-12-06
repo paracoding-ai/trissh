@@ -35,7 +35,7 @@ def runLine (line : String) : Option String :=
 partial def loop (i o : IO.FS.Stream) : IO Unit := do
   let line ← i.getLine
   if line.isEmpty then return
-  o.putStrLn ((runLine line.trimRight).getD "error")
+  o.putStrLn ((runLine ((line.replace "\n" "").replace "\r" "")).getD "error")
   o.flush
   loop i o
 
