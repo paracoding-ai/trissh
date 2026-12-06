@@ -410,3 +410,20 @@ OpenSSH contains no GPL code.
 
 ------
 $OpenBSD: LICENCE,v 1.20 2017/04/30 23:26:16 djm Exp $
+
+9) trissh additions
+
+    ssh-tripod.c and kexmceliecemlkem768x25519.c are
+    Copyright (c) 2026 Paracoding / Seaside Mushrooms LLC and are under the
+    ISC-style license that appears at the top of each file, the same one
+    OpenSSH uses for its own composite signature code.
+
+    The vendored SLH-DSA implementation (slhdsa.c, slhdsa/) is from the
+    slhdsa-c project (https://github.com/pq-code-package/slhdsa-c), offered
+    under Apache-2.0 OR ISC OR MIT and used here under the ISC license.
+    See slhdsa/LICENSE.
+
+    The vendored Classic McEliece 348864 implementation (mceliece.c,
+    mceliece-cbits.c, mceliece/) is from PQClean
+    (https://github.com/PQClean/PQClean) and is in the public domain.
+    See mceliece/LICENSE.
