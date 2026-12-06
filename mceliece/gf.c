@@ -78,26 +78,26 @@ gf gf_inv(gf in) {
     gf out = in;
 
     out = gf_sq(out);
-    tmp_11 = gf_mul(out, in); // 11
+    tmp_11 = gf_mul(out, in); /* 11 */
 
     out = gf_sq(tmp_11);
     out = gf_sq(out);
-    tmp_1111 = gf_mul(out, tmp_11); // 1111
+    tmp_1111 = gf_mul(out, tmp_11); /* 1111 */
 
     out = gf_sq(tmp_1111);
     out = gf_sq(out);
     out = gf_sq(out);
     out = gf_sq(out);
-    out = gf_mul(out, tmp_1111); // 11111111
+    out = gf_mul(out, tmp_1111); /* 11111111 */
 
     out = gf_sq(out);
     out = gf_sq(out);
-    out = gf_mul(out, tmp_11); // 1111111111
+    out = gf_mul(out, tmp_11); /* 1111111111 */
 
     out = gf_sq(out);
-    out = gf_mul(out, in); // 11111111111
+    out = gf_mul(out, in); /* 11111111111 */
 
-    return gf_sq(out); // 111111111110
+    return gf_sq(out); /* 111111111110 */
 }
 
 /* input: field element den, num */
@@ -123,7 +123,7 @@ void GF_mul(gf *out, gf *in0, gf *in1) {
         }
     }
 
-    //
+
 
     for (i = (SYS_T - 1) * 2; i >= SYS_T; i--) {
         prod[i - SYS_T + 3] ^= prod[i];

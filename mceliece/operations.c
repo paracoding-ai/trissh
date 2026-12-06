@@ -23,7 +23,7 @@ int crypto_kem_enc(
     unsigned char e[ SYS_N / 8 ];
     unsigned char one_ec[ 1 + SYS_N / 8 + SYND_BYTES ] = {1};
 
-    //
+
 
     encrypt(c, pk, e);
 
@@ -51,7 +51,7 @@ int crypto_kem_dec(
     unsigned char *x = preimage;
     const unsigned char *s = sk + 40 + IRR_BYTES + COND_BYTES;
 
-    //
+
 
     ret_decrypt = (unsigned char)decrypt(e, sk + 40, c);
 
@@ -84,10 +84,10 @@ int crypto_kem_keypair
     unsigned char *rp, *skp;
     uint64_t pivots;
 
-    gf f[ SYS_T ]; // element in GF(2^mt)
-    gf irr[ SYS_T ]; // Goppa polynomial
-    uint32_t perm[ 1 << GFBITS ]; // random permutation as 32-bit integers
-    int16_t pi[ 1 << GFBITS ]; // random permutation
+    gf f[ SYS_T ]; /* element in GF(2^mt) */
+    gf irr[ SYS_T ]; /* Goppa polynomial */
+    uint32_t perm[ 1 << GFBITS ]; /* random permutation as 32-bit integers */
+    int16_t pi[ 1 << GFBITS ]; /* random permutation */
 
     randombytes(seed + 1, 32);
 
@@ -95,14 +95,14 @@ int crypto_kem_keypair
         rp = &r[ sizeof(r) - 32 ];
         skp = sk;
 
-        // expanding and updating the seed
+        /* expanding and updating the seed */
 
         shake(r, sizeof(r), seed, 33);
         memcpy(skp, seed + 1, 32);
         skp += 32 + 8;
         memcpy(seed + 1, &r[ sizeof(r) - 32 ], 32);
 
-        // generating irreducible polynomial
+        /* generating irreducible polynomial */
 
         rp -= sizeof(f);
 
@@ -120,7 +120,7 @@ int crypto_kem_keypair
 
         skp += IRR_BYTES;
 
-        // generating permutation
+        /* generating permutation */
 
         rp -= sizeof(perm);
 
@@ -135,12 +135,12 @@ int crypto_kem_keypair
         controlbitsfrompermutation(skp, pi, GFBITS, 1 << GFBITS);
         skp += COND_BYTES;
 
-        // storing the random string s
+        /* storing the random string s */
 
         rp -= SYS_N / 8;
         memcpy(skp, rp, SYS_N / 8);
 
-        // storing positions of the 32 pivots
+        /* storing positions of the 32 pivots */
 
         store8(sk + 32, pivots);
 

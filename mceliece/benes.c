@@ -42,7 +42,7 @@ void apply_benes(unsigned char *r, const unsigned char *bits, int rev) {
     uint64_t bs[64];
     uint64_t cond[64];
 
-    //
+
 
     for (i = 0; i < 64; i++) {
         bs[i] = load8(r + i * 8);
@@ -56,7 +56,7 @@ void apply_benes(unsigned char *r, const unsigned char *bits, int rev) {
         cond_ptr = bits + (2 * GFBITS - 2) * 256;
     }
 
-    //
+
 
     transpose_64x64(bs, bs);
 
@@ -99,7 +99,7 @@ void apply_benes(unsigned char *r, const unsigned char *bits, int rev) {
 
     transpose_64x64(bs, bs);
 
-    //
+
 
     for (i = 0; i < 64; i++) {
         store8(r + i * 8, bs[i]);

@@ -27,7 +27,7 @@ int genpoly_gen(gf *out, gf *f) {
     gf mat[ SYS_T + 1 ][ SYS_T ];
     gf mask, inv, t;
 
-    // fill matrix
+    /* fill matrix */
 
     mat[0][0] = 1;
 
@@ -43,7 +43,7 @@ int genpoly_gen(gf *out, gf *f) {
         GF_mul(mat[j], mat[j - 1], f);
     }
 
-    // gaussian
+    /* gaussian */
 
     for (j = 0; j < SYS_T; j++) {
         for (k = j + 1; k < SYS_T; k++) {
@@ -55,7 +55,7 @@ int genpoly_gen(gf *out, gf *f) {
 
         }
 
-        if ( gf_is_zero_declassify(mat[ j ][ j ]) ) { // return if not systematic
+        if ( gf_is_zero_declassify(mat[ j ][ j ]) ) { /* return if not systematic */
             return -1;
         }
 

@@ -87,14 +87,14 @@ static int mov_columns(uint8_t mat[][ SYS_N / 8 ], int16_t *pi, uint64_t *pivots
     row = PK_NROWS - 32;
     block_idx = row / 8;
 
-    // extract the 32x64 matrix
+    /* extract the 32x64 matrix */
 
     for (i = 0; i < 32; i++) {
         buf[i] = load8( &mat[ row + i ][ block_idx ] );
     }
 
-    // compute the column indices of pivots by Gaussian elimination.
-    // the indices are stored in ctz_list
+    /* compute the column indices of pivots by Gaussian elimination. */
+    /* the indices are stored in ctz_list */
 
     *pivots = 0;
 
@@ -105,7 +105,7 @@ static int mov_columns(uint8_t mat[][ SYS_N / 8 ], int16_t *pi, uint64_t *pivots
         }
 
         if (uint64_is_zero_declassify(t)) {
-            return -1;    // return if buf is not full rank
+            return -1;    /* return if buf is not full rank */
         }
 
         ctz_list[i] = s = ctz(t);
@@ -123,7 +123,7 @@ static int mov_columns(uint8_t mat[][ SYS_N / 8 ], int16_t *pi, uint64_t *pivots
         }
     }
 
-    // updating permutation
+    /* updating permutation */
 
     for (j = 0;   j < 32; j++) {
         for (k = j + 1; k < 64; k++) {
@@ -134,7 +134,7 @@ static int mov_columns(uint8_t mat[][ SYS_N / 8 ], int16_t *pi, uint64_t *pivots
         }
     }
 
-    // moving columns of mat according to the column indices of pivots
+    /* moving columns of mat according to the column indices of pivots */
 
     for (i = 0; i < PK_NROWS; i++) {
         t = load8( &mat[ i ][ block_idx ] );
@@ -166,11 +166,11 @@ int pk_gen(unsigned char *pk, unsigned char *sk, const uint32_t *perm, int16_t *
     unsigned char mask;
     unsigned char b;
 
-    gf g[ SYS_T + 1 ]; // Goppa polynomial
-    gf L[ SYS_N ]; // support
+    gf g[ SYS_T + 1 ]; /* Goppa polynomial */
+    gf L[ SYS_N ]; /* support */
     gf inv[ SYS_N ];
 
-    //
+
 
     g[ SYS_T ] = 1;
 
@@ -200,7 +200,7 @@ int pk_gen(unsigned char *pk, unsigned char *sk, const uint32_t *perm, int16_t *
         L[i] = bitrev(pi[i]);
     }
 
-    // filling the matrix
+    /* filling the matrix */
 
     root(inv, g, L);
 
@@ -243,7 +243,7 @@ int pk_gen(unsigned char *pk, unsigned char *sk, const uint32_t *perm, int16_t *
 
     }
 
-    // gaussian elimination
+    /* gaussian elimination */
 
     for (i = 0; i < (PK_NROWS + 7) / 8; i++) {
         for (j = 0; j < 8; j++) {
@@ -268,7 +268,7 @@ int pk_gen(unsigned char *pk, unsigned char *sk, const uint32_t *perm, int16_t *
                 row_xor_masked(mat[ row ], mat[ k ], mask); /* trissh */
             }
 
-            if ( uint64_is_zero_declassify((mat[ row ][ i ] >> j) & 1) ) { // return if not systematic
+            if ( uint64_is_zero_declassify((mat[ row ][ i ] >> j) & 1) ) { /* return if not systematic */
                 return -1;
             }
 

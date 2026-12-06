@@ -6,7 +6,10 @@
 #include "controlbits.h"
 #include "crypto_declassify.h"
 #include "int32_sort.h"
+#include <stdlib.h>
 #include <string.h>
+
+#include "params.h"
 typedef int16_t int16;
 typedef int32_t int32;
 #include "crypto_int32.h"
@@ -203,12 +206,19 @@ static void layer(int16_t *p, const unsigned char *cb, int s, int n) {
 /* output: (2m-1)n/2 control bits at positions 0,1,... */
 /* output position pos is by definition 1&(out[pos/8]>>(pos&7)) */
 void controlbitsfrompermutation(unsigned char *out, const int16 *pi, long long w, long long n) {
-    PQCLEAN_VLA(int32, temp, (size_t)(2 * n));
-    PQCLEAN_VLA(int16, pi_test, (size_t)n);
+    /*
+     * trissh: fixed-size arrays rather than variable-length ones, so that this
+     * file is also valid C89. The only caller passes n = 1 << GFBITS.
+     */
+    int32 temp[2 * (1 << GFBITS)];
+    int16 pi_test[1 << GFBITS];
     int16 diff;
     int i;
     unsigned char *ptr;
 
+    if (n != (1 << GFBITS)) {
+        abort();
+    }
     memset(temp, 0, (size_t)n * 2);
     memset(pi_test, 0, (size_t)n);
 
@@ -216,7 +226,7 @@ void controlbitsfrompermutation(unsigned char *out, const int16 *pi, long long w
         memset(out, 0, (size_t)((((2 * w - 1)*n / 2) + 7) / 8));
         cbrecursion(out, 0, 1, pi, w, n, temp);
 
-        // check for correctness
+        /* check for correctness */
 
         for (i = 0; i < n; i++) {
             pi_test[i] = (int16)i;

@@ -34,7 +34,7 @@ int decrypt(unsigned char *e, const unsigned char *sk, const unsigned char *c) {
 
     gf t;
 
-    //
+
 
     for (i = 0; i < SYND_BYTES; i++) {
         r[i] = c[i];
@@ -57,7 +57,7 @@ int decrypt(unsigned char *e, const unsigned char *sk, const unsigned char *c) {
 
     root(images, locator, L);
 
-    //
+
 
     for (i = 0; i < SYS_N / 8; i++) {
         e[i] = 0;
@@ -73,7 +73,7 @@ int decrypt(unsigned char *e, const unsigned char *sk, const unsigned char *c) {
 
     synd(s_cmp, g, L, e);
 
-    //
+
 
     check = (uint16_t)w;
     check ^= SYS_T;

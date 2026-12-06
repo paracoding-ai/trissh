@@ -1,1 +1,6 @@
 PQClean 0586a824fc0d49df0b6b6e9179d8d15d06d0974f, crypto_kem/mceliece348864f/clean
+
+Local changes (trissh), so that the code also builds as C89 like the rest of OpenSSH:
+- "//" comments rewritten as "/* */" comments (text unchanged).
+- controlbits.c: the two variable-length arrays are fixed-size arrays of the
+  only size ever used (n = 1 << GFBITS); any other n aborts.

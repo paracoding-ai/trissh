@@ -7,7 +7,7 @@
  * This file is allowed to use #ifdefs and toggle things by compiler versions.
  */
 
-// From https://github.com/gcc-mirror/gcc/blob/af73a8b2027d9ab64944d7dbbb48e207d7790ce6/gcc/config/i386/avxintrin.h#L62-L71
+/* From https://github.com/gcc-mirror/gcc/blob/af73a8b2027d9ab64944d7dbbb48e207d7790ce6/gcc/config/i386/avxintrin.h#L62-L71 */
 /* Unaligned versions of the vector types */
 #define UNALIGNED_VECTOR_POLYFILL_GCC \
     typedef float __m256_u __attribute__ ((__vector_size__ (32), __may_alias__, __aligned__ (1))); \
@@ -30,14 +30,14 @@ UNALIGNED_VECTOR_POLYFILL_GCC
 #  endif
 
 #elif defined(_MSC_VER)
-// MSVC simply doesn't have these types
+/* MSVC simply doesn't have these types */
 #define __m256_u    __m256
 #define __m256d_u   __m256d
 #define __m256i_u   __m256i
 
 #else
 #error UNSUPPORTED COMPILER!?!?
-#endif // compiler selector
+#endif /* compiler selector */
 
 /************************
  * Portable VLA support *
@@ -59,15 +59,15 @@ UNALIGNED_VECTOR_POLYFILL_GCC
  *********************************/
 
 #if defined(__GNUC__) || defined(__clang__)
-  // Prevent the compiler from
-  //    1) inferring that b is 0/1-valued, and
-  //    2) handling the two cases with a branch.
-  // This is not necessary when verify.c and kem.c are separate translation
-  // units, but we expect that downstream consumers will copy this code and/or
-  // change how it is built.
+  /* Prevent the compiler from */
+  /* 1) inferring that b is 0/1-valued, and */
+  /* 2) handling the two cases with a branch. */
+  /* This is not necessary when verify.c and kem.c are separate translation */
+  /* units, but we expect that downstream consumers will copy this code and/or */
+  /* change how it is built. */
 # define PQCLEAN_PREVENT_BRANCH_HACK(b)  __asm__("" : "+r"(b) : /* no inputs */);
 #else
 # define PQCLEAN_PREVENT_BRANCH_HACK(b)
 #endif
 
-#endif // PQCLEAN_COMMON_COMPAT_H
+#endif /* PQCLEAN_COMMON_COMPAT_H */

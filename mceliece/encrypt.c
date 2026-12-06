@@ -62,7 +62,7 @@ static void gen_e(unsigned char *e) {
             buf.nums[i] = load_gf(buf.bytes + i * 2);
         }
 
-        // moving and counting indices in the correct range
+        /* moving and counting indices in the correct range */
 
         count = 0;
         for (i = 0; i < SYS_T * 2 && count < SYS_T; i++) {
@@ -75,7 +75,7 @@ static void gen_e(unsigned char *e) {
             continue;
         }
 
-        // check for repetition
+        /* check for repetition */
 
         eq = 0;
 
