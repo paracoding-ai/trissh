@@ -76,6 +76,18 @@ IAP, and the lab reaches it through an `ssh -R` reverse tunnel into a temporary 
 | 46 | Valgrind | 5/5 runs, transfers intact, no memory errors; leaks only at the same upstream startup sites |
 | 47 | Speed and memory | handshake 168 ms; peak PSS 9.8 MB with 120 simultaneous handshakes; no meaningful change |
 
+## Release review (a35295e and later)
+
+| # | Test | Result |
+|---|---|---|
+| 48 | Upstream's GitHub CI on d78ea86 | FINDING in a test: `integrity.sh` failed in the C89 and tcmalloc jobs. Those builds have only curve25519, and with the Ed25519 host key from row 36 the whole session was shorter than the 6,100-byte offset the test corrupts, so nothing was corrupted. Fixed (a35295e): the test session sends 8 KB, and passes the allocator setting to sshd as the other tests do. Both jobs then passed |
+| 49 | Review of all code, test scripts and documents before the first release | FINDING in our harness: the hostile-client step in `regress/trissh-tests.sh` took its exit status from `tail`, the flaw of row 21 again, so a failure would not have failed the build (it passed on every run). Fixed. Also: a source comment and two fuzzer comments described the piece layout wrongly; a compiled Python file had been committed; the memory figure of rows 34 and 47 was described wrongly (see the note below) |
+
+Note on rows 34 and 47: `kexmem.sh` starts 120 handshakes at once and samples memory four times a
+second. On the 2-vCPU server each handshake takes about 165 ms, so only some overlap; the 6.6 to
+9.8 MB figures are a build-to-build comparison on that machine, not the cost of 120 exchanges in
+flight. Row 13 is that cost: about 2 MB per in-flight connection.
+
 ## Findings and fixes
 
 | Where | Finding | Status |
@@ -92,3 +104,5 @@ IAP, and the lab reaches it through an `ssh -R` reverse tunnel into a temporary 
 | deployment | first boot stayed on stock OpenSSH (config test before /run/sshd existed) | fixed in the switch files |
 | documentation | per-connection memory under pre-auth load understated | documented |
 | lab harness | two kill-and-resume steps finished before the kill | fixed: larger files, earlier kills |
+| upstream tests | `integrity.sh` corrupted nothing in builds with only curve25519 | fixed: longer test session |
+| CI | the hostile-client step could not fail the build | fixed |

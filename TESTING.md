@@ -34,7 +34,7 @@ Linux, macOS, Windows (Cygwin), the BSDs and Solaris with OpenSSL and LibreSSL.
 | Lab campaign | three VMs and a production server, all on trissh: every pair, a stock client, 2 GiB transfers, client and server processes killed mid-transfer and resumed, rekey storms, parallel and sequential logins with memory tracking, the hostile client and a 3,000-iteration fuzzer, reboots in the middle of transfers and of everything at once, a crash scan | `regress/lab/campaign.sh` |
 | AddressSanitizer + UndefinedBehaviorSanitizer | every trissh test and upstream's unit tests, leak detection on | `regress/lab/asan.sh` |
 | Valgrind memcheck | sshd and every child, ssh and sftp, through logins, a transfer with rekeys and an sftp round trip | `regress/lab/plain-build.sh`, `regress/lab/valgrind.sh` |
-| Speed and memory | handshake time; peak sshd memory with 120 handshakes in flight | `regress/lab/kexmem.sh` |
+| Speed and memory | handshake time; peak sshd memory while 120 handshakes are started at once | `regress/lab/kexmem.sh` |
 | Code review | the vendored Classic McEliece against its specification | `mceliece/AUDIT.md` |
 
 How to run them: [regress/lab/README.md](regress/lab/README.md).
@@ -51,6 +51,8 @@ Each of these was found by a test above and is fixed; details in the test log.
 - trissh broke four of OpenSSH's own tests and the LibreSSL build (upstream's CI).
 - A failing tripod test did not fail the build (CI itself), and our Lean model kept one
   ML-KEM flag per connection where the server keeps one per message (model-vs-server fuzzing).
+- The hostile-client step could not fail the build either: its exit status came from `tail`
+  (the release review). It passed on every run, but a failure would not have stopped the build.
 - Running trissh as the system sshd on Google Cloud: the guest agent displaced it at boot,
   and the first boot stayed on stock OpenSSH (lab reboots).
 - Two of our own kill-and-resume steps finished before the kill (lab), and now use larger files.
@@ -58,5 +60,10 @@ Each of these was found by a test above and is fixed; details in the test log.
 ## Last full run
 
 Build 2a08cb4, December 6, 2026: CI all green including the whole OpenSSH suite; every lab step
-passed; ASan/UBSan 0 reports; Valgrind no memory errors; handshake 168 ms, peak memory 9.8 MB
-with 120 handshakes in flight.
+passed; ASan/UBSan 0 reports; Valgrind no memory errors; handshake 168 ms; sshd memory peaked
+at 9.8 MB while 120 handshakes were started at once on the 2-vCPU server. Handshakes that fast
+do not all overlap: with 120 logins truly in flight on a 1 GB VM the peak was 135 MB, about
+2 MB per connection (test log, row 13).
+
+Since that run only test scripts and documents have changed. The release review that followed
+is at the end of the test log.
