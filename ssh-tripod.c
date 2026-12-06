@@ -117,17 +117,27 @@ tripod_get_bignum2_canonical(struct sshbuf *b, BIGNUM **bnp)
 	return sshbuf_get_bignum2(b, bnp);
 }
 
-/* the order n of the key's P-384 group */
-static const BIGNUM *
+/*
+ * The order n of the key's P-384 group, as a new BIGNUM the caller frees.
+ * EC_GROUP_get_order() rather than EC_GROUP_get0_order(): LibreSSL has
+ * only the former.
+ */
+static BIGNUM *
 tripod_p384_order(const EVP_PKEY *pkey)
 {
 	const EC_KEY *ec;
 	const EC_GROUP *g;
+	BIGNUM *n;
 
 	if ((ec = EVP_PKEY_get0_EC_KEY(pkey)) == NULL ||
-	    (g = EC_KEY_get0_group(ec)) == NULL)
+	    (g = EC_KEY_get0_group(ec)) == NULL ||
+	    (n = BN_new()) == NULL)
 		return NULL;
-	return EC_GROUP_get0_order(g);
+	if (!EC_GROUP_get_order(g, n, NULL)) {
+		BN_free(n);
+		return NULL;
+	}
+	return n;
 }
 
 /* 1 if s <= n/2 (low-S), 0 if not, -1 on error */
@@ -523,8 +533,8 @@ ssh_tripod_sign(struct sshkey *key,
 	u_char *ecdsa_sig = NULL;
 	const u_char *psig;
 	size_t ecdsa_sig_len = 0;
-	const BIGNUM *sig_r, *sig_s, *order;
-	BIGNUM *s_low = NULL;
+	const BIGNUM *sig_r, *sig_s;
+	BIGNUM *order = NULL, *s_low = NULL;
 	struct sshbuf *b = NULL, *csig = NULL;
 	int low, r = SSH_ERR_INTERNAL_ERROR;
 
@@ -643,6 +653,7 @@ ssh_tripod_sign(struct sshkey *key,
 	freezero(slh_sig, TRIPOD_SLH_SIG_SZ);
 	freezero(ecdsa_sig, ecdsa_sig_len);
 	BN_clear_free(s_low);
+	BN_free(order);
 	ECDSA_SIG_free(esig);
 	sshbuf_free(csig);
 	sshbuf_free(b);
@@ -663,7 +674,7 @@ ssh_tripod_verify(const struct sshkey *key,
 	int derlen = 0;
 	uint8_t *m_prime = NULL;
 	size_t m_prime_len = 0;
-	const BIGNUM *order;
+	BIGNUM *order = NULL;
 	int low, r = SSH_ERR_INTERNAL_ERROR;
 
 	if (key == NULL ||
@@ -775,6 +786,7 @@ ssh_tripod_verify(const struct sshkey *key,
 	ECDSA_SIG_free(esig);
 	BN_clear_free(sig_r);
 	BN_clear_free(sig_s);
+	BN_free(order);
 	sshbuf_free(sigbuf);
 	sshbuf_free(b);
 	free(ktype);

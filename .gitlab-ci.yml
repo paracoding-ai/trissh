@@ -55,12 +55,30 @@ formal:diff:
   script:
     - formal/difffuzz-ci.sh "$CI_PROJECT_DIR/trissh-$CI_COMMIT_SHA.tar.gz" "$CI_PROJECT_DIR/formal/.lake/build/bin/trissh_model" 300
 
+# OpenSSH's complete regression suite (every t-exec test, unit tests, file and interop tests),
+# the same suite upstream's GitHub CI runs. build:test runs only a fast subset; this job is what
+# keeps a change to trissh from breaking an existing OpenSSH behavior. Deploy and publish wait on it.
+test:upstream:
+  stage: verify
+  tags: [vmcp]
+  needs: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+  timeout: 120m
+  script:
+    - autoreconf
+    - ./configure --with-pam --with-xauth=/usr/bin/xauth
+    - make -j"$(nproc)"
+    - make tests TEST_SSH_PORT="$((30000 + CI_JOB_ID % 10000))"
+  after_script:
+    - sh -c 'for i in regress/failed*.log; do [ -f "$i" ] && { echo "==== $i"; tail -60 "$i"; }; done; true'
+
 # Installs the tested build on the vmcp box. Port 22 moves to trissh only when the instance
 # metadata attribute sshd-impl is "trissh", and only after a real login through it succeeds.
 deploy:vmcp:
   stage: deploy
   tags: [vmcp]
-  needs: ["build:test", "formal:lean", "formal:diff"]
+  needs: ["build:test", "formal:lean", "formal:diff", "test:upstream"]
   resource_group: vmcp-sshd
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
@@ -72,7 +90,7 @@ deploy:vmcp:
 publish:github:
   stage: publish
   tags: [vmcp]
-  needs: ["build:test", "formal:lean", "formal:diff"]
+  needs: ["build:test", "formal:lean", "formal:diff", "test:upstream"]
   rules:
     - if: '$CI_COMMIT_BRANCH == "master" || $CI_COMMIT_BRANCH == "trissh"'
       when: manual

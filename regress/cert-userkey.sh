@@ -13,7 +13,7 @@ echo "AuthorizedKeysFile $OBJ/authorized_keys_%u_*" >> $OBJ/sshd_proxy_bak
 PLAIN_TYPES=""
 for i in `$SSH -Q key-plain | maybe_filter_sk`; do
 	case "$i" in
-	*@openssh.com*)	t="$i" ;;
+	*@openssh.com*|*@paracoding.ai)	t="$i" ;;
 	*)		t=`echo "$i" | sed 's/^ssh-//'` ;;
 	esac
 	if [ -z "$PLAIN_TYPES" ]; then
@@ -35,6 +35,7 @@ kname() {
 	rsa-sha2-*) n="$1" ;;
 	sk-ecdsa-*) n="sk-ecdsa" ;;
 	sk-ssh-ed25519*) n="sk-ssh-ed25519" ;;
+	ssh-tripod-*@paracoding.ai) n="${1%@paracoding.ai}" ;;
 	# subshell because some seds will add a newline
 	*) n=$(echo $1 | sed 's/^rsa/ssh-rsa/;s/^ed/ssh-ed/;s/^mldsa/ssh-mldsa/') ;;
 	esac
