@@ -102,7 +102,7 @@ of server CPU per unauthenticated connection, "s" would make every host easy to
 overload.
 
 **Key consistency.** Loading a tripod private key re-derives all three public keys
-and refuses the key if any half does not match. Upstream's composite types skip this
+and refuses the key if any of them does not match. Upstream's composite types skip this
 check, so a damaged key file produces bad signatures instead of a load error.
 
 **One accepted encoding.** ECDSA's `r` and `s` must be minimal RFC 4251 mpints, and `s`
@@ -190,8 +190,9 @@ only wants the host key and discards the session.
 ### The McEliece code
 
 Classic McEliece 348864 is vendored from [PQClean](https://github.com/PQClean/PQClean)
-(public domain), the portable C implementation, in `mceliece/`. Four things differ
-from PQClean:
+(public domain), the portable C implementation, in `mceliece/`. It differs from PQClean
+in these ways (the exact list is in `mceliece/UPSTREAM-COMMIT`, the review in
+[mceliece/AUDIT.md](mceliece/AUDIT.md)):
 
 - **Key generation uses the "f" variant** (`mceliece348864f`). Its public keys and
   ciphertexts are interchangeable with the plain parameter set, and encapsulation
@@ -203,6 +204,12 @@ from PQClean:
   the "f" variant this took key generation from about 930 ms to 78 ms in this build.
 - SHAKE256 comes from the SLH-DSA import, not a second copy of Keccak.
 - Randomness comes from `arc4random_buf()`.
+- **No shift by a secret amount.** Key generation shifted by the pivot positions, which
+  are part of the private key; it now uses mask arithmetic. Found by the constant-time
+  check.
+- **Secrets are erased.** Key generation, encapsulation and decapsulation clear their
+  temporary secrets before returning.
+- It is valid C89, like the rest of OpenSSH.
 
 The modified code reproduces PQClean's official NIST known-answer digest for
 `mceliece348864f`, and matches unmodified PQClean byte for byte under a second,
