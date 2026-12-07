@@ -65,5 +65,7 @@ at 9.8 MB while 120 handshakes were started at once on the 2-vCPU server. Handsh
 do not all overlap: with 120 logins truly in flight on a 1 GB VM the peak was 135 MB, about
 2 MB per connection (test log, row 13).
 
-Since that run only test scripts and documents have changed. The release review that followed
-is at the end of the test log.
+The release build, 86ec57c, differs from that one in test scripts, documents, the check of the
+whole signature before release and the version string. On it: CI all green including the whole
+OpenSSH suite; ASan/UBSan 0 reports; Valgrind no memory errors. The lab campaign was not
+repeated for it. The release review is at the end of the test log.

@@ -82,6 +82,7 @@ IAP, and the lab reaches it through an `ssh -R` reverse tunnel into a temporary 
 |---|---|---|
 | 48 | Upstream's GitHub CI on d78ea86 | FINDING in a test: `integrity.sh` failed in the C89 and tcmalloc jobs. Those builds have only curve25519, and with the Ed25519 host key from row 36 the whole session was shorter than the 6,100-byte offset the test corrupts, so nothing was corrupted. Fixed (a35295e): the test session sends 8 KB, and passes the allocator setting to sshd as the other tests do. Both jobs then passed |
 | 49 | Review of all code, test scripts and documents before the first release | FINDING in our harness: the hostile-client step in `regress/trissh-tests.sh` took its exit status from `tail`, the flaw of row 21 again, so a failure would not have failed the build (it passed on every run). Fixed. Also: a source comment and two fuzzer comments described the piece layout wrongly; a compiled Python file had been committed; the memory figure of rows 34 and 47 was described wrongly (see the note below) |
+| 50 | Release build 86ec57c: signing verifies the finished signature, all three components, before release (the ECDSA component was not checked before); `ssh -V` prints `OpenSSH_10.6p2-t1.0` | full CI green, including the whole OpenSSH suite; ASan/UBSan 0 reports; Valgrind 5/5 runs, no memory errors, leaks only at the same upstream startup sites; handshake 138 ms. The lab campaign was not repeated for this change |
 
 Note on rows 34 and 47: `kexmem.sh` starts 120 handshakes at once and samples memory four times a
 second. On the 2-vCPU server each handshake takes about 165 ms, so only some overlap; the 6.6 to
@@ -106,3 +107,4 @@ flight. Row 13 is that cost: about 2 MB per in-flight connection.
 | lab harness | two kill-and-resume steps finished before the kill | fixed: larger files, earlier kills |
 | upstream tests | `integrity.sh` corrupted nothing in builds with only curve25519 | fixed: longer test session |
 | CI | the hostile-client step could not fail the build | fixed |
+| tripod (review) | the ECDSA component was not verified before release | fixed: the whole signature is verified |
