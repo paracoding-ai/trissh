@@ -44,8 +44,8 @@ How to run them: [regress/lab/README.md](regress/lab/README.md).
 Each of these was found by a test above and is fixed; details in the test log.
 
 - Tripod's ECDSA leg had more than one valid encoding (the Lean model).
-- No protection against fault attacks on the post-quantum signatures (review): every ML-DSA-87
-  and SLH-DSA signature is now verified before it is released.
+- No protection against fault attacks on the post-quantum signatures (review): every signature,
+  all three components, is now verified before it is released.
 - Classic McEliece key generation shifted by secret values (the timing check), and left secrets
   in memory (review).
 - trissh broke four of OpenSSH's own tests and the LibreSSL build (upstream's CI).

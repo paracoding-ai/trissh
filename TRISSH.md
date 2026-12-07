@@ -111,10 +111,9 @@ reader also accepts redundant leading zero bytes, and ECDSA accepts `(r, n - s)`
 well as `(r, s)`, so without these rules one tripod signature had many byte-different
 valid forms. Found by the Lean model (`formal/`), checked by the unit tests.
 
-**Signing checks its own work.** The ML-DSA-87 and SLH-DSA components are verified
-before a signature is released, so a fault during signing (which can leak key
-material from hash-based and lattice signatures) never produces a signature. This
-adds about one SLH-DSA-128f verification, 1 to 2 ms, per signature.
+**Signing checks its own work.** The finished signature, all three components and the
+encoding, is verified before it is released, so a fault during signing (which can leak
+key material) never produces a signature. This adds about 2 ms per signature.
 
 ## Three-family key exchange
 

@@ -40,8 +40,8 @@
  * component public key and refuses a key whose halves do not match.
  *
  * The ECDSA leg has exactly one accepted encoding: r and s are minimal mpints
- * and s is in low-S form (s <= n/2); signing normalizes s. Each post-quantum
- * component is verified right after signing, before it is released.
+ * and s is in low-S form (s <= n/2); signing normalizes s. The finished
+ * signature, all three components, is verified before it is released.
  */
 
 #include "includes.h"
@@ -517,6 +517,9 @@ ssh_tripod_copy_public(const struct sshkey *from, struct sshkey *to)
 	return r;
 }
 
+static int ssh_tripod_verify(const struct sshkey *, const u_char *, size_t,
+    const u_char *, size_t, const char *, u_int, struct sshkey_sig_details **);
+
 static int
 ssh_tripod_sign(struct sshkey *key,
     u_char **sigp, size_t *lenp, const u_char *data, size_t datalen,
@@ -565,18 +568,6 @@ ssh_tripod_sign(struct sshkey *key,
 		r = SSH_ERR_CRYPTO_ERROR;
 		goto out;
 	}
-	/*
-	 * Verify each post-quantum component before releasing it: a fault during
-	 * signing (glitch, bit flip) must not produce a signature, because faulty
-	 * hash-based and lattice signatures can leak key material.
-	 */
-	if (crypto_sign_mldsa87_verify(mldsa_sig, m_prime, m_prime_len,
-	    (const uint8_t *)TRIPOD_LABEL, sizeof(TRIPOD_LABEL) - 1,
-	    key->mldsa87_pk) != 0) {
-		error_f("ML-DSA-87 signature failed its own check");
-		r = SSH_ERR_CRYPTO_ERROR;
-		goto out;
-	}
 
 	/* 2. SLH-DSA-SHA2-128f, hedged with fresh randomness */
 	if ((slh_sig = malloc(TRIPOD_SLH_SIG_SZ)) == NULL) {
@@ -587,13 +578,6 @@ ssh_tripod_sign(struct sshkey *key,
 	if (slh_sign(slh_sig, m_prime, m_prime_len,
 	    (const uint8_t *)TRIPOD_LABEL, sizeof(TRIPOD_LABEL) - 1,
 	    key->tripod_slh_sk, addrnd, TRIPOD_SLH) != TRIPOD_SLH_SIG_SZ) {
-		r = SSH_ERR_CRYPTO_ERROR;
-		goto out;
-	}
-	if (slh_verify(m_prime, m_prime_len, slh_sig, TRIPOD_SLH_SIG_SZ,
-	    (const uint8_t *)TRIPOD_LABEL, sizeof(TRIPOD_LABEL) - 1,
-	    key->tripod_slh_pk, TRIPOD_SLH) != 1) {
-		error_f("SLH-DSA signature failed its own check");
 		r = SSH_ERR_CRYPTO_ERROR;
 		goto out;
 	}
@@ -634,6 +618,19 @@ ssh_tripod_sign(struct sshkey *key,
 	if ((r = sshbuf_put_cstring(b, TRIPOD_ALG_NAME)) != 0 ||
 	    (r = sshbuf_put_stringb(b, csig)) != 0)
 		goto out;
+
+	/*
+	 * Verify the finished signature before releasing it, exactly as a
+	 * verifier will: all three components and the encoding. A fault during
+	 * signing (glitch, bit flip) must not produce a signature, because a
+	 * faulty lattice, hash-based or ECDSA signature can leak key material.
+	 */
+	if ((r = ssh_tripod_verify(key, sshbuf_ptr(b), sshbuf_len(b),
+	    data, datalen, alg, compat, NULL)) != 0) {
+		error_fr(r, "signature failed its own check");
+		r = SSH_ERR_CRYPTO_ERROR;
+		goto out;
+	}
 
 	if (sigp != NULL) {
 		if ((*sigp = malloc(sshbuf_len(b))) == NULL) {

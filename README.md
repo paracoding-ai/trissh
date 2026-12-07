@@ -24,7 +24,7 @@ There is no `trissh` command: the fork builds the usual OpenSSH programs (`ssh`,
 
 ![trissh at a glance: the key exchange uses X25519, ML-KEM-768 and Classic McEliece combined by SHA-512; authentication uses tripod keys made of ECDSA P-384, ML-DSA-87 and SLH-DSA-128f](docs/diagrams/trissh-overview.svg)
 
-**Tripod signatures.** One signature made of three. The two post-quantum parts are verified
+**Tripod signatures.** One signature made of three. The finished signature is verified
 before release, the ECDSA part has exactly one accepted encoding, and a signature is accepted
 only if all three verify.
 
@@ -96,9 +96,9 @@ below, the Lean proofs, and model-versus-server fuzzing. Any failure stops it.
   (r, n−s) as well as (r, s), so one tripod signature had several valid byte forms.
   trissh now requires minimal encoding and low-S, and always signs that way. The new
   tests were committed first and failed against the old code.
-- **Signing checks its own work.** Every ML-DSA-87 and SLH-DSA signature is verified
+- **Signing checks its own work.** Every tripod signature, all three parts, is verified
   before it leaves the signer, so a faulty signature (a fault attack) is never
-  released. This costs about 1.5 ms per signature.
+  released. This costs about 2 ms per signature.
 - **A test script that hid failures.** A failing tripod unit test did not fail the
   build. It does now.
 - **A wrong assumption in our own model.** Differential fuzzing found one sequence
