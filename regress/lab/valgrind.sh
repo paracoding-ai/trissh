@@ -48,7 +48,7 @@ put $W/blob $W/blob.sftp
 get $W/blob.sftp $W/blob.sftp2
 EOB
 cmp -s "$W/blob" "$W/blob.sftp2" && echo "sftp intact" || { echo "SFTP MISMATCH"; bad=$((bad+1)); }
-kill $SPID; sleep 3
+kill $SPID; [ -f "$W/pid" ] && kill "$(cat "$W/pid")"; sleep 3
 # CNSAMode: a second sshd restricted to the CNSA 2.0 profile (ML-KEM-1024, ML-DSA-87, AES-256-GCM),
 # and clients in the same mode: two logins and a transfer that rekeys.
 CPORT=$((PORT + 1))
@@ -64,7 +64,7 @@ SC="$P/bin/ssh -F none -p $CPORT -i $W/id_cnsa -o IdentitiesOnly=yes -o CNSAMode
 for i in 1 2; do vg sshcnsa$i $SC 127.0.0.1 true && ok=$((ok+1)) || bad=$((bad+1)); done
 vg sshcnsarekey $SC -o RekeyLimit=4M 127.0.0.1 "cat > $W/blob.cnsa" < "$W/blob" && ok=$((ok+1)) || bad=$((bad+1))
 cmp -s "$W/blob" "$W/blob.cnsa" && echo "CNSA transfer intact" || { echo "CNSA TRANSFER MISMATCH"; bad=$((bad+1)); }
-kill $SPID; sleep 3
+kill $SPID; [ -f "$W/pid_cnsa" ] && kill "$(cat "$W/pid_cnsa")"; sleep 3
 {
   echo "client runs ok=$ok bad=$bad"
   echo "valgrind logs: $(ls "$W/vg" | wc -l)"
