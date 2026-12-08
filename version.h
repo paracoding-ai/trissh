@@ -2,7 +2,7 @@
 
 #define SSH_VERSION	"OpenSSH_10.6"
 
-#define SSH_PORTABLE	"p2-t1.0"
+#define SSH_PORTABLE	"p2-t1.1"
 #define SSH_RELEASE	SSH_VERSION SSH_PORTABLE
 
-/* trissh: the "-t1.0" suffix above is the trissh release. The protocol banner is unchanged. */
+/* trissh: the "-t1.1" suffix above is the trissh release. The protocol banner is unchanged. */

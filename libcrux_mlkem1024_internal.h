@@ -501,10 +501,8 @@ static inline uint16_t core_num__u16__from_le_bytes(Eurydice_array_u8x2 buf) {
 }
 
 static inline Eurydice_array_u8x4 core_num__u32__to_be_bytes(uint32_t src) {
-  // TODO: why not store32_be?
   Eurydice_array_u8x4 a;
-  uint32_t x = htobe32(src);
-  memcpy(a.data, &x, 4);
+  store32_be(a.data, src);
   return a;
 }
 

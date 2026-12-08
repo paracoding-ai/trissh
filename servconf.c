@@ -210,8 +210,12 @@ option_clear_or_none(const char *o)
 static void
 cnsa_enforce(ServerOptions *o)
 {
+	const char *why;
+
 	if (o->cnsa_mode != 1)
 		return;
+	if ((why = kex_cnsa_unavailable()) != NULL)
+		fatal("CNSAMode is not available in this build: %s", why);
 #define CNSA_FORCE(what, value) \
 	do { \
 		if (o->what != NULL && strcmp(o->what, value) != 0) \

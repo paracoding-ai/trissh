@@ -89,6 +89,20 @@ second. On the 2-vCPU server each handshake takes about 165 ms, so only some ove
 9.8 MB figures are a build-to-build comparison on that machine, not the cost of 120 exchanges in
 flight. Row 13 is that cost: about 2 MB per in-flight connection.
 
+## CNSA 2.0 mode (1.1)
+
+| # | Test | Result |
+|---|---|---|
+| 51 | ML-KEM-1024 and ML-DSA-87 against NIST's ACVP sample vectors (`regress/misc/cnsa-vectors`): 25 key generations, 25 encapsulations, 10 decapsulations, 10 + 10 key checks, 15 signature verifications, and the `ssh-mldsa-87` framing on the same signatures | 110 of 110 on the first run |
+| 52 | `ssh-mldsa-87` and `mlkem1024-sha384` unit checks (`regress/unittests/tripod/test_cnsa.c`) | 52 of 52 |
+| 53 | CNSAMode end to end (`regress/trissh-cnsa.sh`), with a hostile client (25 cases) and a hostile server (10 cases) | 35 of 35 (36 with a stock OpenSSH client, which is refused); the server never completed an exchange it should not have, the client never accepted a bad reply, no crash |
+| 54 | Builds that cannot provide the mode: without OpenSSL (no AES-GCM) and with a C89-only compiler (no ML-KEM, no ML-DSA) | both build. FINDING in new code: with `CNSAMode yes` the client crashed with a double free on its way out (the error path freed lists that had not been set yet). Fixed: the option is refused with a message naming what is missing |
+| 55 | AddressSanitizer + UndefinedBehaviorSanitizer on the CNSA tree | FINDING in a new test: `test_cnsa.c` read one byte past a 2,592-byte key while building an over-long key on purpose. The test was fixed; the product code had no report |
+| 56 | Valgrind on the CNSA tree: the usual runs, then an sshd with `CNSAMode yes`, two logins and a 64 MiB transfer with 4 MiB rekeys | 8 of 8 client runs, both transfers intact, no invalid reads or writes, no use of uninitialized memory. One new leak: the 1-byte empty MAC list, allocated once at start-up in each sshd child |
+| 57 | Reading the generated ML-KEM-1024 code for portability | FINDING: it called `htobe32()`, which only some systems have. `mlkem1024.sh` now replaces it with the byte-order helper, as upstream's script does for its own extraction |
+| 58 | Comparing the wire format with the drafts and with the Open Quantum Safe fork's source | FINDING in the profile (draft-becker-cnsa2-ssh-profile-07, appendix A.1.3): one sentence encodes the shared secret as an mpint, the hash definition beside it as a string. draft-harrison-sshm-mlkem-03 and the Open Quantum Safe fork use a string; so does trissh. No login between trissh and another implementation has been run yet |
+| 59 | CNSA tree (1.1): full CI | green, including OpenSSH's whole suite with the new key type and key exchange in every loop |
+
 ## Findings and fixes
 
 | Where | Finding | Status |
@@ -108,3 +122,7 @@ flight. Row 13 is that cost: about 2 MB per in-flight connection.
 | upstream tests | `integrity.sh` corrupted nothing in builds with only curve25519 | fixed: longer test session |
 | CI | the hostile-client step could not fail the build | fixed |
 | tripod (review) | the ECDSA component was not verified before release | fixed: the whole signature is verified |
+| CNSA mode | `CNSAMode yes` crashed (double free) in a build without the needed algorithms | fixed before release: refused with a message |
+| CNSA mode | generated ML-KEM-1024 code used `htobe32()` | fixed in the generator |
+| CNSA mode tests | a unit test read one byte past a key | fixed |
+| NSA SSH profile draft | "mpint" in one sentence, "string" in the definition, for the shared secret | we follow the definition; to report |

@@ -150,6 +150,16 @@ for i in $FILES; do
 	echo "/* from $i */"
 	# remove all includes (everything needed is inlined here) and
 	# trailing whitespace
-	sed -e "/#include/d" -e 's/[	 ]*$//' $i
+	sed -e "/#include/d" -e 's/[	 ]*$//' $i | \
+	case "$i" in
+	*/eurydice_glue.h)
+		# htobe32() is not portable; use the helper defined above,
+		# as mlkem_mldsa.sh does for the other extraction.
+		perl -0777 -pe 's/(static inline Eurydice_array_u8x4 core_num__u32__to_be_bytes\(uint32_t src\) \{\n)[^}]*\}/$1  Eurydice_array_u8x4 a;\n  store32_be(a.data, src);\n  return a;\n}/'
+		;;
+	*)
+		cat
+		;;
+	esac
 	echo
 done

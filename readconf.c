@@ -3120,6 +3120,14 @@ fill_default_options(Options * options)
 	 * and no accepting of a host key that is not already known.
 	 */
 	if (options->cnsa_mode == 1) {
+		const char *why;
+
+		if ((why = kex_cnsa_unavailable()) != NULL) {
+			error("CNSAMode is not available in this build: %s",
+			    why);
+			/* nothing below has been allocated yet */
+			return SSH_ERR_FEATURE_UNSUPPORTED;
+		}
 #define CNSA_FORCE(what, value) \
 	do { \
 		if (options->what != NULL && \

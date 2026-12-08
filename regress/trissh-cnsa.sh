@@ -71,6 +71,16 @@ start_sshd "CNSAMode yes" || bad "sshd with CNSAMode starts"
 login $C && ok "login" || bad "login"
 negotiated && ok "ML-KEM-1024, ML-DSA-87 and AES-256-GCM were negotiated" \
     || bad "negotiated algorithms"
+# what the server itself put in its KEXINIT: nothing but the profile's names
+$P/bin/ssh -F none -vv -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes $C \
+    127.0.0.1 true >/dev/null 2>$E/vv.log
+sed -n '/peer server KEXINIT proposal/,/compression ctos/p' $E/vv.log | tr -d '\r' > $E/prop
+grep -qx 'debug2: KEX algorithms: mlkem1024-sha384,ext-info-s,kex-strict-s-v00@openssh.com' $E/prop &&
+    grep -qx 'debug2: host key algorithms: ssh-mldsa-87' $E/prop &&
+    [ "$(grep -c '^debug2: ciphers [a-z]*: aes256-gcm@openssh.com$' $E/prop)" = 2 ] &&
+    [ "$(grep -c '^debug2: MACs [a-z]*: $' $E/prop)" = 2 ] \
+    && ok "the server offers only the profile's algorithms, and an empty MAC list" \
+    || bad "the server offers only the profile's algorithms"
 grep -q 'Server accepts key: .* MLDSA-87 ' $E/c.log \
     && ok "user key is ssh-mldsa-87" || bad "user key type"
 

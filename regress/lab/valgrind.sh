@@ -2,7 +2,7 @@
 # Valgrind memcheck on the INSTALLED trissh build (/opt/trissh, the exact tested artifact): a
 # non-root sshd on a side port under valgrind (children traced, so sshd-session and sshd-auth are
 # covered), and ssh clients under valgrind doing tripod logins, the three-family exchange, rekeys
-# and a transfer. Output: $W/summary.txt and one log per process in $W/vg/.
+# and a transfer; then the same again in CNSAMode (ssh-mldsa-87, mlkem1024-sha384). Output: $W/summary.txt and one log per process in $W/vg/.
 set -uo pipefail
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Build for this the way upstream's valgrind CI does (.github/configs): --without-sandbox
@@ -48,6 +48,22 @@ put $W/blob $W/blob.sftp
 get $W/blob.sftp $W/blob.sftp2
 EOB
 cmp -s "$W/blob" "$W/blob.sftp2" && echo "sftp intact" || { echo "SFTP MISMATCH"; bad=$((bad+1)); }
+kill $SPID; sleep 3
+# CNSAMode: a second sshd restricted to the CNSA 2.0 profile (ML-KEM-1024, ML-DSA-87, AES-256-GCM),
+# and clients in the same mode: two logins and a transfer that rekeys.
+CPORT=$((PORT + 1))
+$P/bin/ssh-keygen -q -t mldsa-87 -N '' -f "$W/hk_cnsa"; $P/bin/ssh-keygen -q -t mldsa-87 -N '' -f "$W/id_cnsa"
+cat "$W/id_cnsa.pub" > "$W/ak_cnsa"
+echo "[127.0.0.1]:$CPORT $(cut -d' ' -f1,2 "$W/hk_cnsa.pub")" > "$W/kh_cnsa"
+sed -e "s|^Port .*|Port $CPORT|" -e "/^HostKey /d" -e "s|^AuthorizedKeysFile .*|AuthorizedKeysFile $W/ak_cnsa|" \
+    -e "s|^PidFile .*|PidFile $W/pid_cnsa|" "$W/cfg" > "$W/cfg_cnsa"
+printf 'HostKey %s\nCNSAMode yes\n' "$W/hk_cnsa" >> "$W/cfg_cnsa"
+vg sshdcnsa $P/sbin/sshd -D -e -f "$W/cfg_cnsa" 2>"$W/sshd_cnsa.stderr" &
+SPID=$!; sleep 8
+SC="$P/bin/ssh -F none -p $CPORT -i $W/id_cnsa -o IdentitiesOnly=yes -o CNSAMode=yes -o UserKnownHostsFile=$W/kh_cnsa -o BatchMode=yes"
+for i in 1 2; do vg sshcnsa$i $SC 127.0.0.1 true && ok=$((ok+1)) || bad=$((bad+1)); done
+vg sshcnsarekey $SC -o RekeyLimit=4M 127.0.0.1 "cat > $W/blob.cnsa" < "$W/blob" && ok=$((ok+1)) || bad=$((bad+1))
+cmp -s "$W/blob" "$W/blob.cnsa" && echo "CNSA transfer intact" || { echo "CNSA TRANSFER MISMATCH"; bad=$((bad+1)); }
 kill $SPID; sleep 3
 {
   echo "client runs ok=$ok bad=$bad"

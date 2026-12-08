@@ -212,6 +212,7 @@ u_int	 kex_type_from_name(const char *);
 int	 kex_hash_from_name(const char *);
 int	 kex_nid_from_name(const char *);
 int	 kex_is_pq_from_name(const char *);
+const char *kex_cnsa_unavailable(void);
 int	 kex_names_valid(const char *);
 char	*kex_alg_list(char);
 char	*kex_names_cat(const char *, const char *);

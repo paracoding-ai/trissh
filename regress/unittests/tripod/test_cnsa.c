@@ -233,10 +233,13 @@ mldsa87_tests(void)
 	/* wrong-length public keys */
 	for (i = 0; i < 2; i++) {
 		struct sshkey *bad = NULL;
+		u_char longpk[MLDSA87_PUBLICKEYBYTES + 1];
 
+		memcpy(longpk, k->mldsa87_pk, MLDSA87_PUBLICKEYBYTES);
+		longpk[MLDSA87_PUBLICKEYBYTES] = 0;
 		sshbuf_reset(b);
 		if (sshbuf_put_cstring(b, ALG) != 0 ||
-		    sshbuf_put_string(b, k->mldsa87_pk,
+		    sshbuf_put_string(b, longpk,
 		    MLDSA87_PUBLICKEYBYTES - 1 + 2 * i) != 0)
 			exit(2);
 		snprintf(name, sizeof(name),

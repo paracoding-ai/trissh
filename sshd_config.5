@@ -1192,9 +1192,9 @@ sntrup761x25519-sha512@openssh.com
 The default is:
 .Bd -literal -offset indent
 mceliece348864-mlkem768-x25519-sha512@paracoding.ai,
-mlkem1024-sha384,
 mlkem768x25519-sha256,
 sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,
+mlkem1024-sha384,
 curve25519-sha256,curve25519-sha256@libssh.org,
 ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521
 .Ed
@@ -1211,6 +1211,8 @@ is ML-KEM-1024 on its own, with no elliptic curve beside it.
 It is the key exchange of the CNSA 2.0 profile for SSH and the only one used when
 .Cm CNSAMode
 is enabled.
+By default it comes after the exchanges that pair a post-quantum algorithm with a
+curve and ahead of those that use a curve or Diffie-Hellman alone.
 .Pp
 The list of supported key exchange algorithms may also be obtained using
 .Qq ssh -Q KexAlgorithms .

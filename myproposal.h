@@ -24,23 +24,25 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+/*
+ * Upstream's list, plus trissh's mlkem1024-sha384 (ML-KEM-1024 alone, the
+ * exchange CNSAMode uses): after the hybrid post-quantum exchanges, which
+ * also keep a curve, and ahead of the ones that are a curve or DH only.
+ */
 #define KEX_SERVER_KEX_UPSTREAM	\
 	"mlkem768x25519-sha256," \
 	"sntrup761x25519-sha512," \
 	"sntrup761x25519-sha512@openssh.com," \
+	"mlkem1024-sha384," \
 	"curve25519-sha256," \
 	"curve25519-sha256@libssh.org," \
 	"ecdh-sha2-nistp256," \
 	"ecdh-sha2-nistp384," \
 	"ecdh-sha2-nistp521" \
 
-/*
- * trissh: the three-family (code + lattice + curve) exchange goes first.
- * mlkem1024-sha384 is ML-KEM-1024 alone, the exchange CNSAMode uses.
- */
+/* trissh: the three-family (code + lattice + curve) exchange goes first */
 #define KEX_SERVER_KEX	\
 	"mceliece348864-mlkem768-x25519-sha512@paracoding.ai," \
-	"mlkem1024-sha384," \
 	KEX_SERVER_KEX_UPSTREAM
 
 #define KEX_CLIENT_DH	\
