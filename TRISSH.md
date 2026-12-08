@@ -20,9 +20,25 @@ Everything else is upstream OpenSSH, unchanged. trissh still speaks every normal
 type and key exchange, and stock OpenSSH clients and servers interoperate with it
 as usual; the new algorithms are only used between two trissh endpoints.
 
-Since 1.1 there is also an optional [CNSA 2.0 mode](#cnsa-20-mode): one setting that
-restricts trissh to the NSA's post-quantum profile for SSH (ML-KEM-1024, ML-DSA-87,
-AES-256-GCM). It is off by default; the three-family algorithms above stay the defaults.
+**Since 1.1 the defaults put the NSA's CNSA 2.0 algorithms first** (ML-KEM-1024, ML-DSA-87,
+AES-256-GCM; see [CNSA 2.0 mode](#cnsa-20-mode)), and the three-family algorithms above are
+the fallback: what a trissh 1.0 peer negotiates, and what you get first again with one
+setting. `CNSAMode yes` is the strict form, with no fallback at all.
+
+| Peer | Key exchange by default | Host key by default |
+|---|---|---|
+| trissh 1.1, with an `ssh-mldsa-87` host key | `mlkem1024-sha384` | `ssh-mldsa-87` |
+| trissh 1.1, with a tripod host key only | `mlkem1024-sha384` | tripod |
+| trissh 1.0 | three-family | tripod |
+| stock OpenSSH | upstream's (`mlkem768x25519-sha256`, ...) | upstream's |
+
+The CNSA 2.0 algorithms rest on lattices alone, with no elliptic curve beside them. To put
+the three-family exchange first again, on either side:
+
+```
+KexAlgorithms ^mceliece348864-mlkem768-x25519-sha512@paracoding.ai
+HostKeyAlgorithms ^ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai
+```
 
 ## Why
 
@@ -53,9 +69,10 @@ HostKey /etc/ssh/ssh_host_ed25519_key
 /opt/trissh/bin/ssh -i ~/.ssh/id_tripod user@server-xyz
 ```
 
-Both new algorithms are **on by default and first in the preference lists**, so two
-trissh endpoints use them automatically. Peers that do not know them negotiate
-something else, so it is safe to add a tripod host key next to your existing ones.
+Both algorithms are on by default. In 1.0 they were first in the preference lists; since
+1.1 they come second, after the CNSA 2.0 algorithms (see the table above). Peers that do
+not know them negotiate something else, so it is safe to add a tripod host key next to
+your existing ones.
 Certificates work too: a tripod key can be a certificate authority, and tripod is in
 the default `CASignatureAlgorithms` list.
 
@@ -223,9 +240,12 @@ a well-formed key and the server has nothing to validate before encapsulating.
 
 ## CNSA 2.0 mode
 
-`CNSAMode yes` in `ssh_config` or `sshd_config` restricts that side to the
+trissh's defaults already prefer the algorithms of the
 [CNSA 2.0 profile for SSH](https://datatracker.ietf.org/doc/draft-becker-cnsa2-ssh-profile/)
-(draft-becker-cnsa2-ssh-profile-07, written by NSA authors). It is off by default.
+(draft-becker-cnsa2-ssh-profile-07, written by NSA authors) and fall back when the other
+side does not have them. `CNSAMode yes` in `ssh_config` or `sshd_config` is the strict
+form: that side uses the profile's algorithms and settings and nothing else. The switch is
+off by default, because strict mode cannot talk to anything that is not CNSA 2.0.
 
 ```sh
 # server: a host key of the one allowed type, then the switch
@@ -259,18 +279,19 @@ ML-DSA) the option is refused with a message that says what is missing.
 **What it is not.**
 
 - **Not three families.** This mode rests on lattices alone for both the key exchange and
-  the signatures. That is what the profile asks for, and it is the opposite of trissh's
-  default design. Use it when you have to follow the CNSA 2.0 list.
+  the signatures. That is what the profile asks for. The three-family algorithms
+  are trissh's more conservative design; strict mode switches them off. Use it when you
+  have to follow the CNSA 2.0 list.
 - **Not a certification.** It implements the profile's algorithms and settings. Whether a
   product is CNSA 2.0 compliant is decided by government validation, not by a setting.
 - **Not a final standard.** The profile and the two drafts it builds on are Internet-Drafts.
   The names and encodings follow the current versions and may change with them.
 
-**The two algorithms are available outside the mode too.** `mlkem1024-sha384` is in the
-default key exchange list, after the exchanges that pair a post-quantum algorithm with a curve
-and ahead of the curve-only ones, and `ssh-mldsa-87` is in the default key lists (after tripod),
-so a default trissh peer can talk to a CNSA peer. A CNSA
-endpoint still negotiates only the profile's algorithms.
+**Without the switch,** `mlkem1024-sha384`, `ssh-mldsa-87` and `aes256-gcm@openssh.com` are
+first in the default lists, so two trissh 1.1 endpoints use them, and a default trissh talks
+to a strict CNSA peer. What the default does not do is refuse: if the other side lacks them,
+the next algorithms in the lists are used, and unknown host keys are handled as OpenSSH
+always handles them. Use the switch when nothing else may be negotiated.
 
 **Details.**
 
@@ -297,7 +318,7 @@ endpoint still negotiates only the profile's algorithms.
   this key type. The profile's list has only `ssh-mldsa-87`, so the certificate type is not
   offered in CNSAMode; host keys there are trusted through `known_hosts`.
 - *Size.* A CNSAMode login sends about 15 KB and receives about 19 KB, against about
-  295 KB and 37 KB for the three-family default. Public keys are 2,592 bytes and signatures
+  295 KB and 37 KB for the three-family exchange. Public keys are 2,592 bytes and signatures
   4,627 bytes.
 
 ## What changed versus upstream
@@ -310,7 +331,7 @@ endpoint still negotiates only the profile's algorithms.
 | `mceliece.c`, `mceliece-cbits.c`, `mceliece/` | Vendored Classic McEliece 348864f (PQClean, public domain), two translation units |
 | `kexgen.c`, `ssh2.h`, `kex.h`, `kex.c`, `kex-names.c` | Eight-piece send, strict nine-step receive, registration of the new exchange |
 | `sshkey.[ch]`, `authfd.c`, `authfile.c`, `ssh.c`, `ssh-add.c`, `ssh-keygen.c`, `ssh-keyscan.c`, `ssh-keysign.c`, `sshconnect.c`, `sshconnect2.c`, `sshd.c`, `sshd-auth.c`, `sshd-session.c`, `monitor.c`, `ssh_api.c`, `readconf.c`, `servconf.c`, `pathnames.h` | Register both algorithms, default paths (`id_tripod`, `ssh_host_tripod_key`), `ssh-keygen -t tripod` |
-| `myproposal.h` | Both algorithms first in the defaults; tripod added to default CA algorithms |
+| `myproposal.h` | Default order since 1.1: the CNSA 2.0 algorithms, then the three-family exchange and tripod, then upstream's lists; tripod and `ssh-mldsa-87` in the default CA algorithms |
 | `ssh-mldsa87.c`, `kexmlkem1024.c`, `libcrux-mlkem1024.c`, `libcrux_mlkem1024_internal.h`, `mlkem1024.sh` | New in 1.1: the `ssh-mldsa-87` key type and the `mlkem1024-sha384` key exchange for [CNSA 2.0 mode](#cnsa-20-mode); ML-KEM-1024 generated from libcrux |
 | `readconf.[ch]`, `servconf.[ch]`, `sshd.c`, `kex-names.c` | New in 1.1: the `CNSAMode` option |
 | `regress/` | Tripod and the new exchange added to upstream's `keytype.sh` and kex unit test; new trissh tests (below) |
@@ -360,8 +381,9 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
   trailing data, with a lying length field, as one oversized packet, and at the
   right sizes with garbage keys. The server never completes the exchange, never
   crashes, and accepts a normal login afterwards.
-- **End to end** (`regress/trissh-e2e.sh`): 11/11. Tripod host and user keys, the
-  three-family exchange negotiated by default, data intact across repeated rekeys,
+- **End to end** (`regress/trissh-e2e.sh`): 13/13. Tripod host and user keys,
+  `mlkem1024-sha384` and AES-256-GCM negotiated by default, the three-family exchange when
+  asked for and as the fallback, data intact across repeated rekeys,
   fallback to upstream's exchange, login through `ssh-agent`, refusal of an
   unauthorized key and of a wrong host key, `ssh-keyscan`, tripod CA host and user
   certificates, and a stock OpenSSH 9.6 client connecting to an `sshd` built from trissh.
@@ -461,6 +483,10 @@ The tools are in [regress/lab](regress/lab) and every run is in
   not as the only protection.
 - **The algorithm names are vendor names** (`@paracoding.ai`), and the key-piece
   message is specific to this exchange; only trissh peers understand them.
+- **The default key exchange since 1.1 is ML-KEM-1024 alone.** That is what CNSA 2.0 asks for,
+  and it has no elliptic curve or second family beside it; stock OpenSSH's default keeps a
+  curve next to ML-KEM. The three-family exchange is the conservative choice and is one
+  setting away (see the top of this file).
 - **CNSA 2.0 mode follows Internet-Drafts.** Its primitives pass NIST's ACVP sample vectors
   and it interoperates with the Open Quantum Safe OpenSSH fork in both directions (key
   exchange, host and user signatures, rekeys), which is one other implementation, not a

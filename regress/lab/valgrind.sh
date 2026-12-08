@@ -38,12 +38,12 @@ EOC
 head -c 64M /dev/urandom > "$W/blob"
 vg sshd $P/sbin/sshd -D -e -f "$W/cfg" 2>"$W/sshd.stderr" &
 SPID=$!; sleep 8
-S="$P/bin/ssh -F none -p $PORT -i $W/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes"
+S="$P/bin/ssh -F none -p $PORT -i $W/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o KexAlgorithms=mceliece348864-mlkem768-x25519-sha512@paracoding.ai"
 ok=0; bad=0
 for i in 1 2 3; do vg ssh$i $S 127.0.0.1 true && ok=$((ok+1)) || bad=$((bad+1)); done
 vg sshrekey $S -o RekeyLimit=4M 127.0.0.1 "cat > $W/blob.back" < "$W/blob" && ok=$((ok+1)) || bad=$((bad+1))
 cmp -s "$W/blob" "$W/blob.back" && echo "transfer intact" || { echo "TRANSFER MISMATCH"; bad=$((bad+1)); }
-vg sftp $P/bin/sftp -F none -P $PORT -i $W/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -b - 127.0.0.1 <<EOB && ok=$((ok+1)) || bad=$((bad+1))
+vg sftp $P/bin/sftp -F none -P $PORT -i $W/id -o KexAlgorithms=mceliece348864-mlkem768-x25519-sha512@paracoding.ai -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -b - 127.0.0.1 <<EOB && ok=$((ok+1)) || bad=$((bad+1))
 put $W/blob $W/blob.sftp
 get $W/blob.sftp $W/blob.sftp2
 EOB

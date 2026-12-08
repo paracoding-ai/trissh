@@ -83,7 +83,7 @@ case "${1:-}" in
     echo "found $part bytes there; resumed rc=$rc secs=$(dt "$a" "$b") $(verdict "$(cat big.sha)" "$(rsha "$2" "$3")")" ;;
   rekey)
     head -c 512M big.bin > r.bin; lh=$(sha r.bin)
-    rh=$($S -v -o RekeyLimit=8M "$2" 'sha256sum | cut -d" " -f1' < r.bin 2>rekey.err); rc=$?
+    rh=$($S -v -o KexAlgorithms=mceliece348864-mlkem768-x25519-sha512@paracoding.ai -o RekeyLimit=8M "$2" 'sha256sum | cut -d" " -f1' < r.bin 2>rekey.err); rc=$?
     n=$(grep -c "SSH2_MSG_KEXINIT sent" rekey.err); kx=$(grep -c "kex: algorithm: mceliece348864" rekey.err)
     rm -f r.bin
     echo "512 MiB with RekeyLimit=8M: rc=$rc key exchanges=$n three-family=$kx $(verdict "$lh" "$rh")" ;;

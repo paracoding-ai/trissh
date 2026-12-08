@@ -108,6 +108,9 @@ flight. Row 13 is that cost: about 2 MB per in-flight connection.
 | 63 | Second Valgrind run on the same host | FINDING in `regress/lab/valgrind.sh`: it stopped the shell that had started Valgrind, not the sshd inside it, so the first run's listeners were still there and every client of the second run failed. Fixed (the sshd is stopped by its pid file); re-run: 8 of 8, no memory errors |
 | 64 | Production-server step on 1.1 (681b8cd deployed as the system sshd of the production server): lab1 logs in through a reverse tunnel to a temporary key-only account, 1 GiB, client killed at 3 s, rsync resume | three-family exchange and tripod host key negotiated; killed with 239,009,792 bytes there; resumed, intact. The account was created for the step and deleted after it |
 | 65 | Upstream's GitHub CI on 681b8cd (1.1): 98 jobs on Linux, macOS and Windows, 20 on the BSDs, Solaris and OmniOS | no test failed twice. NetBSD 10.1 failed once in `knownhosts-command.sh` at the `ssh-mldsa-87` step (the job keeps no detailed log); NetBSD 9.4, 10.0 and 11.0 and every other system passed that test, and the same job passed when re-run. Five macOS jobs were cancelled by GitHub before they started (no runner available) and were re-run |
+| 66 | GitLab pipeline on the documentation commit 996ba74 | FINDING in `regress/trissh-cnsa.sh`: the rekey check failed once ("1 exchanges"); it started sending before the forwarded port was up. Test fixed: it waits for the login, retries the connection and checks the byte count. Product code not involved. |
+| 67 | Defaults changed for 1.1: `mlkem1024-sha384`, `ssh-mldsa-87` and `aes256-gcm@openssh.com` first in the default lists, the three-family exchange and tripod next. `regress/trissh-e2e.sh` (13, was 11) and `regress/trissh-cnsa.sh` (36 with a stock client) on the new build | 13 of 13 and 36 of 36. Default login: mlkem1024-sha384 with aes256-gcm; three-family when asked for and when mlkem1024-sha384 is removed; stock OpenSSH 9.6 client still logs in. |
+| 68 | 1.1 against 1.0 (`regress/trissh-compat.sh`, the 1.0 build 2a08cb4), default lists on both sides, both directions | 5 of 5. 1.0 with 1.1 in either direction: three-family exchange and tripod host key. 1.1 with 1.1: mlkem1024-sha384, and the ssh-mldsa-87 host key when the server has one. |
 
 ## Findings and fixes
 
@@ -134,3 +137,4 @@ flight. Row 13 is that cost: about 2 MB per in-flight connection.
 | NSA SSH profile draft | "mpint" in one sentence, "string" in the definition, for the shared secret | we follow the definition; to report |
 | lab harness | `valgrind.sh` left its sshd running, so a second run on the same host failed | fixed |
 | lab harness | the new CNSA campaign step had no sftp subsystem | fixed |
+| CNSA mode tests | the rekey check in `regress/trissh-cnsa.sh` could start before the tunnel was up | fixed |

@@ -55,11 +55,21 @@ PubkeyAcceptedAlgorithms $A"
 
 out=$($S -v -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh 127.0.0.1 echo hi 2>$E/c.log)
 [ "$out" = hi ] && grep -q "Server host key: $A" $E/c.log && ok "login: tripod host key + tripod user key" || bad "tripod login"
-grep -q 'kex: algorithm: mceliece348864-mlkem768-x25519-sha512@paracoding.ai' $E/c.log \
-	&& ok "key exchange is three-family McEliece/ML-KEM/X25519 by default" || bad "kex not three-family"
+# defaults since 1.1: the CNSA 2.0 key exchange and cipher first, three-family as the fallback
+grep -q 'kex: algorithm: mlkem1024-sha384' $E/c.log &&
+    grep -q 'kex: server->client cipher: aes256-gcm@openssh.com' $E/c.log \
+	&& ok "default key exchange is mlkem1024-sha384 with aes256-gcm" || bad "default kex/cipher"
+TF="-o KexAlgorithms=mceliece348864-mlkem768-x25519-sha512@paracoding.ai"
+out=$($S -v $TF -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh 127.0.0.1 echo hi 2>$E/c.log)
+[ "$out" = hi ] && grep -q 'kex: algorithm: mceliece348864-mlkem768-x25519-sha512@paracoding.ai' $E/c.log \
+	&& ok "three-family McEliece/ML-KEM/X25519 exchange when asked for" || bad "kex not three-family"
+# a peer without mlkem1024-sha384 (trissh 1.0) gets the three-family exchange: the fallback
+out=$($S -v -o KexAlgorithms=-mlkem1024-sha384 -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh 127.0.0.1 echo hi 2>$E/c.log)
+[ "$out" = hi ] && grep -q 'kex: algorithm: mceliece348864-mlkem768-x25519-sha512@paracoding.ai' $E/c.log \
+	&& ok "without mlkem1024-sha384 the fallback is the three-family exchange" || bad "fallback not three-family"
 
 # rekey mid-session: every rekey repeats the three-family exchange
-out=$($S -v -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh -o RekeyLimit=16K 127.0.0.1 \
+out=$($S -v $TF -o IdentitiesOnly=yes -i $E/id -o UserKnownHostsFile=$E/kh -o RekeyLimit=16K 127.0.0.1 \
 	'head -c 200000 /dev/zero | od -An -v -tx1 | tr -d " \n" | wc -c' 2>$E/rk.log)
 n=$(grep -c 'rekey in after\|rekey out after' $E/rk.log)
 [ "$out" = 400000 ] && [ "$n" -ge 4 ] && ok "data intact across $n rekeys" || bad "rekey (out=$out rekeys=$n)"

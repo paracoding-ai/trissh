@@ -1,35 +1,39 @@
 # trissh
 
-*Pronounced "Trish".* **trissh is OpenSSH portable with a third, unrelated kind of
-mathematics behind both halves of SSH:**
+*Pronounced "Trish".* **trissh is OpenSSH portable that uses the NSA's CNSA 2.0 algorithms by
+default, and keeps a three-family design as its fallback and as an option.**
 
-- **`tripod` keys:** three signatures (ECDSA P-384, ML-DSA-87 and SLH-DSA-SHA2-128f)
-  over every message, resting on elliptic curves, lattices and hash functions.
-- **A three-family key exchange:** X25519, ML-KEM-768 and Classic McEliece, resting
-  on elliptic curves, lattices and error-correcting codes.
+- **CNSA 2.0 first.** Since 1.1 the default lists start with the algorithms of the
+  [CNSA 2.0 profile for SSH](https://datatracker.ietf.org/doc/draft-becker-cnsa2-ssh-profile/):
+  ML-KEM-1024 for the key exchange, ML-DSA-87 for keys, AES-256-GCM. Two trissh machines
+  use them without any configuration.
+- **Strict when you need it.** `CNSAMode yes` allows those algorithms and nothing else,
+  refuses unknown host keys, and limits logins to a public key or a password.
+- **Three families as the fallback.** `tripod` keys (ECDSA P-384, ML-DSA-87 and
+  SLH-DSA-SHA2-128f) and a three-family key exchange (X25519, ML-KEM-768 and Classic
+  McEliece) come next in the lists. An attacker has to break all three families at once.
+  They are what a trissh 1.0 peer gets, and one setting puts them first again.
 
-In each case an attacker has to break all three families at once. Both are on by
-default between trissh endpoints; everything else still interoperates with stock
-OpenSSH.
+Everything else still interoperates with stock OpenSSH.
 
 ```sh
-ssh-keygen -t tripod          # ~/.ssh/id_tripod
+ssh-keygen -t mldsa-87        # ~/.ssh/id_mldsa87   (CNSA 2.0)
+ssh-keygen -t tripod          # ~/.ssh/id_tripod    (three families)
 ssh you@server                # same programs, same commands
+ssh -o CNSAMode=yes you@server                       # CNSA 2.0 and nothing else
+ssh -o KexAlgorithms=^mceliece348864-mlkem768-x25519-sha512@paracoding.ai you@server   # three families first
 ```
 
 There is no `trissh` command: the fork builds the usual OpenSSH programs (`ssh`, `sshd`,
 `ssh-keygen` and the rest).
 
-**CNSA 2.0 mode (optional, off by default).** One setting, `CNSAMode yes`, restricts a client
-or a server to the algorithms and login methods of the NSA's CNSA 2.0 profile for SSH:
-ML-KEM-1024 for the key exchange, ML-DSA-87 for keys, AES-256-GCM, and nothing else. It is
-one family of mathematics, not three, so it is a choice for people who have to follow that
-list, not the default. See [CNSA 2.0 mode](TRISSH.md#cnsa-20-mode).
-
-```sh
-ssh-keygen -t mldsa-87        # ~/.ssh/id_mldsa87
-ssh -o CNSAMode=yes you@server
-```
+**What "by default" means, and what it does not.** The default is a preference: if the other
+side does not offer the CNSA 2.0 algorithms, trissh falls back instead of refusing. Only
+`CNSAMode yes` guarantees nothing else is used. The CNSA 2.0 algorithms are one family of
+mathematics (lattices) with no elliptic curve beside them; the three-family algorithms are the
+more conservative choice and remain one setting away. trissh implements the profile's
+algorithms and settings; that is not a certification. See
+[CNSA 2.0 mode](TRISSH.md#cnsa-20-mode).
 
 ## How it works
 

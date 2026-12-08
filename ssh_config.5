@@ -484,8 +484,8 @@ Specifies which algorithms are allowed for signing of certificates
 by certificate authorities (CAs).
 The default is:
 .Bd -literal -offset indent
-ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
 ssh-mldsa-87,
+ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
 ssh-ed25519,ecdsa-sha2-nistp256,
 ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
 sk-ssh-ed25519@openssh.com,
@@ -663,8 +663,8 @@ chacha20-poly1305@openssh.com
 .Pp
 The default is:
 .Bd -literal -offset indent
-chacha20-poly1305@openssh.com,
-aes128-gcm@openssh.com,aes256-gcm@openssh.com,
+aes256-gcm@openssh.com,
+chacha20-poly1305@openssh.com,aes128-gcm@openssh.com,
 aes128-ctr,aes192-ctr,aes256-ctr
 .Ed
 .Pp
@@ -680,6 +680,8 @@ The argument must be
 or
 .Cm no
 (the default).
+The default algorithm lists already put these algorithms first and fall back to
+others when the server does not offer them; this option removes the fallback.
 When enabled, the following are used whatever else the configuration files or
 the command line say:
 .Pp
@@ -1127,9 +1129,9 @@ character, then the specified signature algorithms will be placed
 at the head of the default set.
 The default for this option is:
 .Bd -literal -offset 3n
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
-ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
@@ -1180,9 +1182,9 @@ character, then the specified signature algorithms will be placed
 at the head of the default set.
 The default for this option is:
 .Bd -literal -offset 3n
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
-ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
@@ -1429,10 +1431,10 @@ default set.
 .Pp
 The default is:
 .Bd -literal -offset indent
+mlkem1024-sha384,
 mceliece348864-mlkem768-x25519-sha512@paracoding.ai,
 mlkem768x25519-sha256,
 sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,
-mlkem1024-sha384,
 curve25519-sha256,curve25519-sha256@libssh.org,
 ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,
 diffie-hellman-group-exchange-sha256,
@@ -1453,8 +1455,10 @@ is ML-KEM-1024 on its own, with no elliptic curve beside it.
 It is the key exchange of the CNSA 2.0 profile for SSH and the only one used when
 .Cm CNSAMode
 is enabled.
-By default it comes after the exchanges that pair a post-quantum algorithm with a
-curve and ahead of those that use a curve or Diffie-Hellman alone.
+Since trissh 1.1 it is first in the default list, so two trissh endpoints use it;
+a peer that does not offer it gets the next algorithm in the list that both sides have.
+To prefer the three-family exchange instead, use
+.Dq KexAlgorithms ^mceliece348864-mlkem768-x25519-sha512@paracoding.ai .
 .Pp
 The list of supported key exchange algorithms may also be obtained using
 .Qq ssh -Q kex .
@@ -1806,9 +1810,9 @@ character, then the specified algorithms will be placed at the head of the
 default set.
 The default for this option is:
 .Bd -literal -offset 3n
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
-ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,

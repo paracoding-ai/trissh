@@ -219,35 +219,46 @@ dd if=/dev/urandom of=$E/blob bs=1024 count=4096 2>/dev/null
 $P/bin/ssh -F none -v -p $PORT -o BatchMode=yes -o IdentitiesOnly=yes $C \
     -o RekeyLimit=1M -N -L $((PORT+1)):127.0.0.1:$((PORT+2)) 127.0.0.1 2>$E/c.log &
 tun=$!
-sleep 2
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+	grep -q '^Authenticated to 127.0.0.1' $E/c.log && break; sleep 1
+done
 if grep -q '^Authenticated to 127.0.0.1' $E/c.log; then
-	# push 4 MB through the tunnel to a local sink; several rekeys follow
-	( python3 - $((PORT+2)) <<'EOPY' &
+	# push 4 MB through the tunnel to a local sink; several rekeys follow.
+	# The sender waits for the sink to listen, and the tunnel stays up
+	# until the sink has read everything.
+	python3 - $((PORT+2)) > $E/sink.out 2>&1 <<'EOPY' &
 import socket, sys
 l = socket.socket(); l.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-l.bind(("127.0.0.1", int(sys.argv[1]))); l.listen(1); l.settimeout(20)
-c, _ = l.accept(); n = 0
+l.bind(("127.0.0.1", int(sys.argv[1]))); l.listen(1); l.settimeout(60)
+c, _ = l.accept(); c.settimeout(60); n = 0
 while True:
     d = c.recv(65536)
     if not d:
         break
     n += len(d)
+print(n)
 EOPY
-	)
-	sleep 1
+	sink=$!
 	python3 - $((PORT+1)) $E/blob <<'EOPY'
-import socket, sys
-s = socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=20)
-s.sendall(open(sys.argv[2], "rb").read()); s.close()
+import socket, sys, time
+for i in range(60):
+    try:
+        s = socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=20)
+        s.sendall(open(sys.argv[2], "rb").read()); s.close()
+        break
+    except OSError:
+        time.sleep(0.5)
 EOPY
-	sleep 2
+	wait $sink
+	got=$(cat $E/sink.out)
+	sleep 1
 	kill $tun 2>/dev/null; wait $tun 2>/dev/null
 	n=$(grep -c 'kex: algorithm: ' $E/c.log)
 	m=$(grep -c 'kex: algorithm: mlkem1024-sha384' $E/c.log)
 	c=$(grep -c 'kex: server->client cipher: aes256-gcm@openssh.com' $E/c.log)
-	[ "$n" -ge 3 ] && [ "$n" -eq "$m" ] && [ "$n" -eq "$c" ] \
+	[ "$got" = 4194304 ] && [ "$n" -ge 3 ] && [ "$n" -eq "$m" ] && [ "$n" -eq "$c" ] \
 	    && ok "$n key exchanges on one connection, all mlkem1024-sha384 and AES-256-GCM" \
-	    || bad "rekeying ($n exchanges, $m mlkem1024, $c aes256-gcm)"
+	    || bad "rekeying ($got bytes arrived, $n exchanges, $m mlkem1024, $c aes256-gcm)"
 else
 	kill $tun 2>/dev/null
 	bad "rekeying (tunnel did not come up)"

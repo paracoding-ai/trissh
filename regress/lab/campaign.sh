@@ -28,7 +28,7 @@ setup() {
       "$HERE/labtest.sh" "$HERE/kexfuzz.py" "$TOP/regress/trissh-kex-malformed.py" \
       "trissh-lab-$h:" || { log "setup copy to lab-$h failed"; return 1; }
     { echo "$IPS" | while read -r n ip; do i=${n##*-}; printf 'Host lab%s\n  HostName %s\n' "$i" "$ip"; done
-      printf 'Host lab*\n  User trtest\n  IdentityFile ~/.ssh/id_tripod\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n  ServerAliveInterval 15\n'; } > "$RES/labconf"
+      printf 'Host lab*\n  User trtest\n  KexAlgorithms ^mceliece348864-mlkem768-x25519-sha512@paracoding.ai\n  IdentityFile ~/.ssh/id_tripod\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n  ServerAliveInterval 15\n'; } > "$RES/labconf"
     scp -q -F "$C" "$RES/labconf" "trissh-lab-$h:.ssh/config"
     R "$h" 'mv id_tripod id_tripod.pub id_lab id_lab.pub .ssh/ && chmod 600 .ssh/id_* .ssh/config && sudo apt-get -qq install -y rsync >/dev/null 2>&1; true'
   done

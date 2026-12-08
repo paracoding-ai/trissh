@@ -24,24 +24,24 @@
  * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/*
- * Upstream's list, plus trissh's mlkem1024-sha384 (ML-KEM-1024 alone, the
- * exchange CNSAMode uses): after the hybrid post-quantum exchanges, which
- * also keep a curve, and ahead of the ones that are a curve or DH only.
- */
 #define KEX_SERVER_KEX_UPSTREAM	\
 	"mlkem768x25519-sha256," \
 	"sntrup761x25519-sha512," \
 	"sntrup761x25519-sha512@openssh.com," \
-	"mlkem1024-sha384," \
 	"curve25519-sha256," \
 	"curve25519-sha256@libssh.org," \
 	"ecdh-sha2-nistp256," \
 	"ecdh-sha2-nistp384," \
 	"ecdh-sha2-nistp521" \
 
-/* trissh: the three-family (code + lattice + curve) exchange goes first */
+/*
+ * trissh defaults, in order: the CNSA 2.0 algorithms (mlkem1024-sha384,
+ * ssh-mldsa-87, aes256-gcm), then trissh's three-family exchange and tripod
+ * keys as the fallback, then upstream's lists. CNSAMode (readconf.c,
+ * servconf.c) is the strict form: the CNSA 2.0 algorithms and nothing else.
+ */
 #define KEX_SERVER_KEX	\
+	"mlkem1024-sha384," \
 	"mceliece348864-mlkem768-x25519-sha512@paracoding.ai," \
 	KEX_SERVER_KEX_UPSTREAM
 
@@ -52,13 +52,15 @@
 	"diffie-hellman-group14-sha256"
 
 #define KEX_CLIENT_KEX KEX_SERVER_KEX "," KEX_CLIENT_DH
-#define KEX_CLIENT_KEX_UPSTREAM KEX_SERVER_KEX_UPSTREAM "," KEX_CLIENT_DH
+/* ssh-keyscan: everything but the three-family exchange and its 261 KB upload */
+#define KEX_CLIENT_KEX_UPSTREAM \
+	"mlkem1024-sha384," KEX_SERVER_KEX_UPSTREAM "," KEX_CLIENT_DH
 
 #define	KEX_DEFAULT_PK_ALG	\
-	"ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai," \
-	"ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai," \
 	"ssh-mldsa-87-cert@paracoding.ai," \
 	"ssh-mldsa-87," \
+	"ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai," \
+	"ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai," \
 	"ssh-mldsa44-ed25519-cert," \
 	"ecdsa-sha2-nistp384-cert-v01@openssh.com," \
 	"ssh-ed25519-cert-v01@openssh.com," \
@@ -80,9 +82,11 @@
 	"rsa-sha2-512," \
 	"rsa-sha2-256"
 
+/* trissh: aes256-gcm, the CNSA 2.0 cipher, goes first */
 #define	KEX_SERVER_ENCRYPT \
+	"aes256-gcm@openssh.com," \
 	"chacha20-poly1305@openssh.com," \
-	"aes128-gcm@openssh.com,aes256-gcm@openssh.com," \
+	"aes128-gcm@openssh.com," \
 	"aes128-ctr,aes192-ctr,aes256-ctr"
 
 #define KEX_CLIENT_ENCRYPT KEX_SERVER_ENCRYPT
@@ -115,8 +119,8 @@
 
 /* Not a KEX value, but here so all the algorithm defaults are together */
 #define	SSH_ALLOWED_CA_SIGALGS	\
-	"ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai," \
 	"ssh-mldsa-87," \
+	"ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai," \
 	"ssh-ed25519," \
 	"ecdsa-sha2-nistp256," \
 	"ecdsa-sha2-nistp384," \
