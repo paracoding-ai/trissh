@@ -35,9 +35,10 @@ agent restarts ssh.service at every boot.
 
 | Script | Does |
 |---|---|
-| `campaign.sh [step ...]` | the stress campaign, run on the orchestrator; results in `$LAB/results/results.txt`. Steps: `setup t_kex t_stock t_scp t_sftpkill t_srvkill t_rekey t_parallel t_leak t_hostile t_iap t_to_orchestrator t_reboot_receiver t_reboot_sender t_reboot_all t_crash` |
+| `campaign.sh [step ...]` | the stress campaign, run on the orchestrator; results in `$LAB/results/results.txt`. Steps: `setup t_kex t_stock t_scp t_sftpkill t_srvkill t_rekey t_parallel t_leak t_hostile t_cnsa t_iap t_to_orchestrator t_reboot_receiver t_reboot_sender t_reboot_all t_crash` |
 | `labtest.sh` | the individual steps, run on a lab VM by `campaign.sh` |
 | `kexfuzz.py host port iterations` | random-mutation fuzzer for the three-family exchange; with `regress/trissh-kex-malformed.py` (18 hostile cases and a control) it is the `t_hostile` step |
+| `interop-oqs.sh <trissh prefix> <oqs prefix>` | CNSAMode against the Open Quantum Safe OpenSSH fork, both installed on one test host: fingerprints, logins in both directions, transfers with rekeys |
 | `asan.sh <revision>` | builds that revision with AddressSanitizer + UndefinedBehaviorSanitizer and runs upstream's unit tests and every trissh test; summary in `$LAB/asan/summary.txt` |
 | `plain-build.sh <revision>` | builds that revision the way upstream's Valgrind CI does (no sandbox, no hardening, unstripped) |
 | `valgrind.sh` | `P=<prefix>`: sshd and every child, ssh and sftp under Valgrind memcheck through tripod logins, a 64 MiB transfer with rekeys and an sftp round trip; summary in `$LAB/valgrind/summary.txt` |

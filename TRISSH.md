@@ -287,7 +287,8 @@ endpoint still negotiates only the profile's algorithms.
 - *The shared secret* is the 32-byte ML-KEM secret encoded as an SSH string, as
   draft-harrison-sshm-mlkem-03 says and the Open Quantum Safe fork does. The profile's
   appendix says "mpint" in one sentence and "string" in the hash definition next to it; we
-  followed the definition and the referenced draft.
+  followed the definition and the referenced draft, and logins between trissh and the
+  Open Quantum Safe fork work in both directions with it.
 - *ML-DSA-87 signatures* are pure ML-DSA with an empty context string, randomized, and the
   finished signature is verified before it is released, as tripod's are. The private key is
   stored as its 32-byte seed, and a key file whose public key does not match its seed is
@@ -374,6 +375,12 @@ On Ubuntu 24.04, x86-64, GCC 13, OpenSSL 3.0.13, against upstream `ad8bbb130`
   settings and `Match` blocks, `sshd` refusing to start without the right host key, repeated
   rekeys on one connection, and hostile peers on both sides
   (`regress/trissh-cnsa-malformed.py`: 25 cases against the server, 10 against the client).
+- **CNSA 2.0 mode against another implementation** (`regress/lab/interop-oqs.sh`): 13/13
+  against the Open Quantum Safe OpenSSH fork (branch OQS-v10 at `4c308ef`, liboqs `95d8709`), built on a test VM. Both tools print the same fingerprints for each other's
+  public keys; logins work in both directions, so each side verified the other's host and
+  user signatures; 64 MiB went each way through 16 to 19 key exchanges intact; 20 of 20
+  logins each way. The two tools' private key files are not interchangeable (trissh stores
+  the seed), which is outside the protocol.
 - **Upstream unit tests** (`make unit`): every suite passes. The key exchange suite
   grows from 332 to 365 tests with the new exchange included.
 - **Upstream regress tests** (`make tests`, the whole suite): pass on every build, with the
@@ -454,10 +461,10 @@ The tools are in [regress/lab](regress/lab) and every run is in
   not as the only protection.
 - **The algorithm names are vendor names** (`@paracoding.ai`), and the key-piece
   message is specific to this exchange; only trissh peers understand them.
-- **CNSA 2.0 mode follows Internet-Drafts, and has not been tested against another
-  implementation yet.** Its primitives pass NIST's ACVP sample vectors and its wire format
-  was compared with the Open Quantum Safe fork's source, but no login between the two has
-  been run. It is one family of mathematics, by the profile's design.
+- **CNSA 2.0 mode follows Internet-Drafts.** Its primitives pass NIST's ACVP sample vectors
+  and it interoperates with the Open Quantum Safe OpenSSH fork in both directions (key
+  exchange, host and user signatures, rekeys), which is one other implementation, not a
+  standard. It is one family of mathematics, by the profile's design.
 - The new key-exchange receive path runs before authentication. It is small and
   strict, and tested against hostile input, but it is new code in the most exposed
   part of an SSH server.

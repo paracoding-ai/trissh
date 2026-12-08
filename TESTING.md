@@ -36,6 +36,7 @@ Linux, macOS, Windows (Cygwin), the BSDs and Solaris with OpenSSL and LibreSSL.
 | Test | Checks | Tool |
 |---|---|---|
 | Lab campaign | three VMs and a production server, all on trissh: every pair, a stock client, 2 GiB transfers, client and server processes killed mid-transfer and resumed, rekey storms, parallel and sequential logins with memory tracking, the hostile client and a 3,000-iteration fuzzer, reboots in the middle of transfers and of everything at once, a crash scan | `regress/lab/campaign.sh` |
+| CNSA 2.0 mode against another implementation (13) | trissh and the Open Quantum Safe OpenSSH fork on one test VM: fingerprints of each other's keys, logins in both directions, 64 MiB each way with rekeys, 20 logins each way | `regress/lab/interop-oqs.sh` |
 | AddressSanitizer + UndefinedBehaviorSanitizer | every trissh test and upstream's unit tests, leak detection on | `regress/lab/asan.sh` |
 | Valgrind memcheck | sshd and every child, ssh and sftp, through logins, a transfer with rekeys and an sftp round trip; then logins and a rekeying transfer in CNSAMode | `regress/lab/plain-build.sh`, `regress/lab/valgrind.sh` |
 | Speed and memory | handshake time; peak sshd memory while 120 handshakes are started at once | `regress/lab/kexmem.sh` |
@@ -72,11 +73,11 @@ at 9.8 MB while 120 handshakes were started at once on the 2-vCPU server. Handsh
 do not all overlap: with 120 logins truly in flight on a 1 GB VM the peak was 135 MB, about
 2 MB per connection (test log, row 13).
 
-Release 1.1 adds the optional CNSA 2.0 mode. On its tree: CI all green including the whole
-OpenSSH suite; 110 of 110 NIST vectors; ASan/UBSan no reports in product code; Valgrind no
-memory errors. The three-family exchange and tripod are unchanged from 1.0, so the lab campaign
-was not repeated. CNSA mode has not been run against another implementation yet (test log,
-rows 51 to 59).
+Release 1.1 adds the optional CNSA 2.0 mode. On its tree (69ff096), December 8, 2026: CI all
+green including the whole OpenSSH suite; 110 of 110 NIST vectors; ASan/UBSan no reports in
+product code; Valgrind no memory errors; 13 of 13 against the Open Quantum Safe fork; and the
+lab campaign repeated on three VMs, with a CNSAMode step added, every step passed (test log,
+rows 51 to 63). The production-server step of the campaign was not run.
 
 The 1.0 release build, 86ec57c, differs from that one in test scripts, documents, the check of the
 whole signature before release and the version string. On it: CI all green including the whole

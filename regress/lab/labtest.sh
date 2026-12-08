@@ -11,7 +11,42 @@ now()  { date +%s.%N; }
 dt()   { awk -v a="$1" -v b="$2" 'BEGIN{printf "%.1f", b-a}'; }
 verdict() { if [ "$1" = "$2" ] && [ -n "$1" ]; then echo "INTACT"; else echo "MISMATCH local=$1 remote=$2"; fi; }
 
+# CNSAMode steps: a second sshd on port 2222 with CNSAMode yes, and clients in the same mode.
+CP=2222
+CO="-p $CP -o CNSAMode=yes -o UserKnownHostsFile=$HOME/.ssh/kh_cnsa -i $HOME/.ssh/id_mldsa87"
+SC="$S $CO"
+
 case "${1:-}" in
+  cnsa_setup)
+    [ -f "$HOME/.ssh/id_mldsa87" ] || $T/ssh-keygen -q -t mldsa-87 -N '' -C "trtest@$(hostname -s)" -f "$HOME/.ssh/id_mldsa87"
+    sudo test -f /etc/trissh/ssh_host_mldsa87_key || sudo $T/ssh-keygen -q -t mldsa-87 -N '' -f /etc/trissh/ssh_host_mldsa87_key
+    printf 'Port %s\nHostKey /etc/trissh/ssh_host_mldsa87_key\nCNSAMode yes\nAuthorizedKeysFile .ssh/authorized_keys_cnsa\nPasswordAuthentication no\nPidFile /run/trissh-cnsa.pid\nMaxStartups 200\nPerSourcePenalties no\nSubsystem sftp /opt/trissh/libexec/sftp-server\n' "$CP" | sudo tee /etc/trissh/sshd_config_cnsa >/dev/null
+    sudo test -f /run/trissh-cnsa.pid && sudo kill "$(sudo cat /run/trissh-cnsa.pid)" 2>/dev/null; sleep 1
+    sudo /opt/trissh/sbin/sshd -f /etc/trissh/sshd_config_cnsa; rc=$?
+    echo "HOSTPUB $(sudo cut -d' ' -f1,2 /etc/trissh/ssh_host_mldsa87_key.pub)"
+    echo "USERPUB $(cat "$HOME/.ssh/id_mldsa87.pub")"
+    echo "sshd rc=$rc" ;;
+  cnsa_check)
+    out=$($SC -v "$2" true 2>&1); rc=$?
+    echo "$out" | grep -E "remote software version|kex: algorithm|kex: host key algorithm|kex: server->client cipher|Authenticated to" | sed 's/^debug1: //' | tr -d '\r'
+    echo "rc=$rc" ;;
+  cnsa_scp)
+    a=$(now); $T/scp -F "$HOME/.ssh/config" -P $CP -o CNSAMode=yes -o UserKnownHostsFile="$HOME/.ssh/kh_cnsa" -i "$HOME/.ssh/id_mldsa87" -o RekeyLimit=256M big.bin "$2:$3"; rc=$?; b=$(now)
+    echo "scp rc=$rc secs=$(dt "$a" "$b") $(verdict "$(cat big.sha)" "$($SC "$2" "sha256sum $3 2>/dev/null | cut -d' ' -f1")")"; $SC "$2" "rm -f $3" ;;
+  cnsa_parallel)
+    n=${3:-40}; okc=0; a=$(now)
+    for i in $(seq 1 "$n"); do ( $SC -o ConnectTimeout=60 "$2" true >/dev/null 2>&1 && echo ok ) >> "/tmp/cnsa_par.$$" & done; wait; b=$(now)
+    okc=$(grep -c ok "/tmp/cnsa_par.$$" 2>/dev/null); rm -f "/tmp/cnsa_par.$$"
+    echo "$okc of $n parallel CNSAMode logins ok in $(dt "$a" "$b")s" ;;
+  cnsa_refuse)
+    # a default trissh client limited to the three-family exchange, and a tripod user key, against the CNSA sshd
+    $S -p $CP -o UserKnownHostsFile="$HOME/.ssh/kh_cnsa" -o KexAlgorithms=mceliece348864-mlkem768-x25519-sha512@paracoding.ai "$2" true >/dev/null 2>&1 && r1="ACCEPTED" || r1="refused"
+    $S -p $CP -o UserKnownHostsFile="$HOME/.ssh/kh_cnsa" "$2" true >/dev/null 2>&1 && r2="ACCEPTED" || r2="refused"
+    # the stock Ubuntu client against the CNSA sshd
+    /usr/bin/ssh -F none -p $CP -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$(awk -v h="$2" '$1=="Host"&&$2==h{f=1} f&&$1=="HostName"{print $2; exit}' "$HOME/.ssh/config")" true >/dev/null 2>&1 && r3="ACCEPTED" || r3="refused"
+    # a CNSA client against the ordinary trissh sshd on port 22, which has no ssh-mldsa-87 host key
+    $S -o CNSAMode=yes -o UserKnownHostsFile="$HOME/.ssh/kh_cnsa" -i "$HOME/.ssh/id_mldsa87" "$2" true >/dev/null 2>&1 && r4="ACCEPTED" || r4="refused"
+    echo "three-family-only client: $r1; tripod user key: $r2; stock client: $r3; CNSA client to the non-CNSA sshd: $r4" ;;
   kexcheck)
     out=$($S -v "$2" true 2>&1); rc=$?
     echo "$out" | grep -E "remote software version|kex: algorithm|Server host key|Authenticated to" | sed 's/^debug1: //'
