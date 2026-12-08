@@ -202,6 +202,45 @@ option_clear_or_none(const char *o)
 	return o == NULL || strcasecmp(o, "none") == 0;
 }
 
+/*
+ * trissh CNSAMode: only the algorithms and login methods of the CNSA 2.0
+ * profile for SSH (draft-becker-cnsa2-ssh-profile), whatever else the
+ * configuration says, including Match blocks.
+ */
+static void
+cnsa_enforce(ServerOptions *o)
+{
+	const char *why;
+
+	if (o->cnsa_mode != 1)
+		return;
+	if ((why = kex_cnsa_unavailable()) != NULL)
+		fatal("CNSAMode is not available in this build: %s", why);
+#define CNSA_FORCE(what, value) \
+	do { \
+		if (o->what != NULL && strcmp(o->what, value) != 0) \
+			debug("CNSAMode: overriding %s", #what); \
+		free(o->what); \
+		o->what = xstrdup(value); \
+	} while (0)
+	CNSA_FORCE(ciphers, CNSA_ENCRYPT);
+	CNSA_FORCE(kex_algorithms, CNSA_KEX);
+	CNSA_FORCE(hostkeyalgorithms, CNSA_PK_ALG);
+	CNSA_FORCE(pubkey_accepted_algos, CNSA_PK_ALG);
+	CNSA_FORCE(ca_sign_algorithms, CNSA_PK_ALG);
+#undef CNSA_FORCE
+	/* publickey and password are the only login methods in the profile */
+	o->hostbased_authentication = 0;
+	o->kbd_interactive_authentication = 0;
+	o->permit_empty_passwd = 0;
+#ifdef GSSAPI
+	o->gss_authentication = 0;
+#endif
+#ifdef KRB5
+	o->kerberos_authentication = 0;
+#endif
+}
+
 static void
 assemble_algorithms(ServerOptions *o)
 {
@@ -209,6 +248,7 @@ assemble_algorithms(ServerOptions *o)
 	char *def_cipher, *def_mac, *def_kex, *def_key, *def_sig;
 	int r;
 
+	cnsa_enforce(o);
 	all_cipher = cipher_alg_list(',', 0);
 	all_mac = mac_alg_list(',');
 	all_kex = kex_alg_list(',');
@@ -233,6 +273,11 @@ assemble_algorithms(ServerOptions *o)
 	ASSEMBLE(pubkey_accepted_algos, def_key, all_key);
 	ASSEMBLE(ca_sign_algorithms, def_sig, all_sig);
 #undef ASSEMBLE
+	if (o->cnsa_mode == 1) {
+		/* an empty list cannot go through ASSEMBLE: it means default */
+		free(o->macs);
+		o->macs = xstrdup(CNSA_MAC);
+	}
 	free(all_cipher);
 	free(all_mac);
 	free(all_kex);
@@ -338,6 +383,8 @@ fill_default_server_options(ServerOptions *options)
 		    _PATH_HOST_MLDSA87_P384_KEY_FILE, 0);
 		servconf_add_hostkey("[default]", 0, options,
 		    _PATH_HOST_TRIPOD_KEY_FILE, 0);
+		servconf_add_hostkey("[default]", 0, options,
+		    _PATH_HOST_MLDSA87_KEY_FILE, 0);
 	}
 	/* No certificates by default */
 	if (options->num_ports == 0)
@@ -1553,6 +1600,10 @@ process_server_config_line_depth(ServerOptions *options, char *line,
 
 	case sStrictModes:
 		intptr = &options->strict_modes;
+		goto parse_flag;
+
+	case sCNSAMode:
+		intptr = &options->cnsa_mode;
 		goto parse_flag;
 
 	case sTCPKeepAlive:
@@ -4383,6 +4434,7 @@ dump_config(ServerOptions *o)
 	dump_cfg_fmtint(sPermitTTY, o->permit_tty);
 	dump_cfg_fmtint(sPermitUserRC, o->permit_user_rc);
 	dump_cfg_fmtint(sStrictModes, o->strict_modes);
+	dump_cfg_fmtint(sCNSAMode, o->cnsa_mode);
 	dump_cfg_fmtint(sTCPKeepAlive, o->tcp_keep_alive);
 	dump_cfg_fmtint(sPermitEmptyPasswords, o->permit_empty_passwd);
 	dump_cfg_fmtint(sCompression, o->compression);

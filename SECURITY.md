@@ -2,7 +2,8 @@
 
 trissh is a fork of OpenSSH portable. It adds a post-quantum
 key exchange (`mceliece348864-mlkem768-x25519-sha512@paracoding.ai`) and the
-tripod composite signature (`ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai`).
+tripod composite signature (`ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai`),
+and an optional CNSA 2.0 mode.
 It has had our own review and testing ([TESTING.md](TESTING.md)), not an
 independent audit.
 
@@ -17,6 +18,7 @@ This covers anything trissh added or changed, including:
 
 - the McEliece + ML-KEM + X25519 key exchange
 - tripod keys, signatures and certificates
+- CNSA 2.0 mode (`CNSAMode`), the `mlkem1024-sha384` key exchange and `ssh-mldsa-87` keys
 - the vendored Classic McEliece code in `mceliece/` and SLH-DSA in `slhdsa/`
 - trissh's changes to OpenSSH, its build files, and the test and lab tools
 
@@ -36,6 +38,6 @@ your permission.
 
 ## Supported versions
 
-The current release is trissh 1.0 (tag `10.6p2-t1.0`). Security fixes land on
+The current release is trissh 1.1 (tag `10.6p2-t1.1`). Security fixes land on
 `master` first and go out in the next release. Only the latest release and
 `master` are supported.

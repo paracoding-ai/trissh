@@ -414,6 +414,7 @@ by certificate authorities (CAs).
 The default is:
 .Bd -literal -offset indent
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
+ssh-mldsa-87,
 ssh-ed25519,ecdsa-sha2-nistp256,
 ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
 sk-ssh-ed25519@openssh.com,
@@ -649,6 +650,63 @@ will send a message through the encrypted
 channel to request a response from the client.
 The default
 is 0, indicating that these messages will not be sent to the client.
+.It Cm CNSAMode
+Restricts
+.Xr sshd 8
+to the algorithms and login methods of the CNSA 2.0 profile for SSH
+.Pq draft-becker-cnsa2-ssh-profile .
+The argument must be
+.Cm yes
+or
+.Cm no
+(the default).
+When enabled, the following are used whatever else the configuration says,
+including inside
+.Cm Match
+blocks:
+.Pp
+.Bl -item -compact -offset indent
+.It
+.Cm KexAlgorithms
+mlkem1024-sha384
+.It
+.Cm HostKeyAlgorithms ,
+.Cm PubkeyAcceptedAlgorithms
+and
+.Cm CASignatureAlgorithms
+ssh-mldsa-87
+.It
+.Cm Ciphers
+aes256-gcm@openssh.com
+.It
+.Cm MACs
+none listed; AES-GCM carries its own integrity check
+.It
+.Cm HostbasedAuthentication ,
+.Cm KbdInteractiveAuthentication ,
+.Cm GSSAPIAuthentication ,
+.Cm KerberosAuthentication
+and
+.Cm PermitEmptyPasswords
+no
+.El
+.Pp
+.Xr sshd 8
+refuses to start unless it has an
+.Dq ssh-mldsa-87
+host key
+.Pq Ql ssh-keygen -t mldsa-87 .
+Users log in with an
+.Dq ssh-mldsa-87
+key or, if
+.Cm PasswordAuthentication
+allows it, a password; the profile permits no other method.
+Clients that do not support these algorithms cannot connect.
+The default,
+.Cm no ,
+leaves trissh's own defaults in place, which put the three-family key
+exchange and tripod keys first.
+This option implements the profile's settings; it is not a certification.
 .It Cm Compression
 Specifies whether compression is enabled after
 the user has authenticated successfully.
@@ -824,6 +882,7 @@ The default for this option is:
 .Bd -literal -offset 3n
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
@@ -884,9 +943,10 @@ The defaults are
 .Pa /etc/ssh/ssh_host_ecdsa_key ,
 .Pa /etc/ssh/ssh_host_ed25519_key ,
 .Pa /etc/ssh/ssh_host_mldsa44_ed25519_key ,
-.Pa /etc/ssh/ssh_host_rsa_key
+.Pa /etc/ssh/ssh_host_rsa_key ,
+.Pa /etc/ssh/ssh_host_tripod_key
 and
-.Pa /etc/ssh/ssh_host_tripod_key .
+.Pa /etc/ssh/ssh_host_mldsa87_key .
 .Pp
 Note that
 .Xr sshd 8
@@ -916,6 +976,7 @@ The default for this option is:
 .Bd -literal -offset 3n
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
@@ -1117,6 +1178,8 @@ ecdh-sha2-nistp521
 .It
 mceliece348864-mlkem768-x25519-sha512@paracoding.ai
 .It
+mlkem1024-sha384
+.It
 mlkem768nistp256-sha256
 .It
 mlkem768x25519-sha256
@@ -1131,6 +1194,7 @@ The default is:
 mceliece348864-mlkem768-x25519-sha512@paracoding.ai,
 mlkem768x25519-sha256,
 sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,
+mlkem1024-sha384,
 curve25519-sha256,curve25519-sha256@libssh.org,
 ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521
 .Ed
@@ -1141,6 +1205,14 @@ X25519, with the session key derived from all three secrets by SHA-512.
 Its client public keys total 262,336 bytes, so the client sends the Classic McEliece
 key as eight fixed-size messages of 32,640 bytes before the usual one, and the upload
 repeats on every rekey.
+.Pp
+.Dq mlkem1024-sha384
+is ML-KEM-1024 on its own, with no elliptic curve beside it.
+It is the key exchange of the CNSA 2.0 profile for SSH and the only one used when
+.Cm CNSAMode
+is enabled.
+By default it comes after the exchanges that pair a post-quantum algorithm with a
+curve and ahead of those that use a curve or Diffie-Hellman alone.
 .Pp
 The list of supported key exchange algorithms may also be obtained using
 .Qq ssh -Q KexAlgorithms .
@@ -1802,6 +1874,7 @@ The default for this option is:
 .Bd -literal -offset 3n
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,

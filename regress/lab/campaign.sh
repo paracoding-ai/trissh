@@ -47,6 +47,29 @@ t_parallel() { step "40 parallel logins lab1->lab2" R 1 'bash labtest.sh paralle
 t_leak()     { step "300 sequential logins lab1->lab3" R 1 'bash labtest.sh leak lab3 300'; }
 t_hostile()  { step "hostile + 3000-iteration fuzz on lab2" R 2 'bash labtest.sh hostile 3000'; }
 
+# CNSAMode between lab VMs: a second sshd with CNSAMode yes on port 2222 of each VM, ssh-mldsa-87
+# host and user keys made on the VMs, host keys distributed beforehand (the mode never accepts an
+# unknown one). Needs trissh 1.1 on the VMs.
+t_cnsa() {
+  : > "$RES/cnsa_kh"; : > "$RES/cnsa_ak"
+  for h in 1 2 3; do
+    out=$(R $h 'bash labtest.sh cnsa_setup'); ip=$(echo "$IPS" | awk -v n="trissh-lab-$h" '$1==n{print $2}')
+    echo "[$ip]:2222 $(echo "$out" | sed -n 's/^HOSTPUB //p')" >> "$RES/cnsa_kh"
+    echo "$out" | sed -n 's/^USERPUB //p' >> "$RES/cnsa_ak"
+    rec "cnsa setup lab$h" "$(echo "$out" | tail -1)"
+  done
+  for h in 1 2 3; do
+    scp -q -F "$C" "$RES/cnsa_kh" "trissh-lab-$h:.ssh/kh_cnsa"; scp -q -F "$C" "$RES/cnsa_ak" "trissh-lab-$h:.ssh/authorized_keys_cnsa"
+    R $h 'chmod 600 .ssh/authorized_keys_cnsa'
+  done
+  for a in 1 2 3; do for b in 1 2 3; do [ $a = $b ] && continue; step "cnsa login lab$a->lab$b" R $a "bash labtest.sh cnsa_check lab$b"; done; done
+  step "cnsa refusals lab1->lab2" R 1 'bash labtest.sh cnsa_refuse lab2'
+  step "cnsa scp 2 GiB lab1->lab2 (RekeyLimit 256M)" R 1 'bash labtest.sh cnsa_scp lab2 big_cnsa.bin'
+  step "cnsa 40 parallel logins lab1->lab2" R 1 'bash labtest.sh cnsa_parallel lab2 40'
+  step "cnsa 120 parallel logins lab3->lab2" R 3 'bash labtest.sh cnsa_parallel lab2 120'
+  step "cnsa login after the burst lab1->lab2" R 1 'bash labtest.sh cnsa_check lab2'
+}
+
 t_reboot_receiver() {
   R 1 'nohup bash labtest.sh rsync_bg lab3 big_rb.bin 15000 > rsync_bg.log 2>&1 &'; sleep 30
   part=$(R 3 'stat -c%s big_rb.bin 2>/dev/null')
@@ -99,6 +122,6 @@ t_crash() { for h in 1 2 3; do step "crash scan lab$h" R $h "bash labtest.sh cra
 
 START="${START:-$(date -u '+%Y-%m-%d %H:%M:%S')}"
 log "campaign start $START steps: ${*:-all}"
-STEPS="${*:-setup t_kex t_stock t_scp t_sftpkill t_srvkill t_rekey t_parallel t_leak t_hostile t_iap t_to_orchestrator t_reboot_receiver t_reboot_sender t_reboot_all t_crash}"
+STEPS="${*:-setup t_kex t_stock t_scp t_sftpkill t_srvkill t_rekey t_parallel t_leak t_hostile t_cnsa t_iap t_to_orchestrator t_reboot_receiver t_reboot_sender t_reboot_all t_crash}"
 for s in $STEPS; do log "== $s"; $s; done
 log "campaign done"

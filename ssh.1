@@ -306,9 +306,10 @@ The default is
 .Pa ~/.ssh/id_ecdsa_sk ,
 .Pa ~/.ssh/id_ed25519 ,
 .Pa ~/.ssh/id_ed25519_sk ,
-.Pa ~/.ssh/id_mldsa44_ed25519
+.Pa ~/.ssh/id_mldsa44_ed25519 ,
+.Pa ~/.ssh/id_tripod
 and
-.Pa ~/.ssh/id_tripod .
+.Pa ~/.ssh/id_mldsa87 .
 Identity files may also be specified on
 a per-host basis in the configuration file.
 It is possible to have multiple
@@ -905,6 +906,8 @@ MLDSA44-ED25519
 RSA
 .It Pa ~/.ssh/id_tripod
 tripod (ECDSA P-384, ML-DSA-87 and SLH-DSA)
+.It Pa ~/.ssh/id_mldsa87
+ML-DSA-87
 .El
 .Pp
 The user should then copy the public key
@@ -1506,6 +1509,7 @@ above.
 .It Pa ~/.ssh/id_mldsa44_ed25519
 .It Pa ~/.ssh/id_rsa
 .It Pa ~/.ssh/id_tripod
+.It Pa ~/.ssh/id_mldsa87
 Contains the private key for authentication.
 These files
 contain sensitive data and should be readable by the user but not
@@ -1523,6 +1527,7 @@ sensitive part of this file using AES-128.
 .It Pa ~/.ssh/id_mldsa44_ed25519.pub
 .It Pa ~/.ssh/id_rsa.pub
 .It Pa ~/.ssh/id_tripod.pub
+.It Pa ~/.ssh/id_mldsa87.pub
 Contains the public key for authentication.
 These files are not
 sensitive and can (but need not) be readable by anyone.

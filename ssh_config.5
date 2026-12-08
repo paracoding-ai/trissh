@@ -485,6 +485,7 @@ by certificate authorities (CAs).
 The default is:
 .Bd -literal -offset indent
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
+ssh-mldsa-87,
 ssh-ed25519,ecdsa-sha2-nistp256,
 ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,
 sk-ssh-ed25519@openssh.com,
@@ -669,6 +670,67 @@ aes128-ctr,aes192-ctr,aes256-ctr
 .Pp
 The list of available ciphers may also be obtained using
 .Qq ssh -Q cipher .
+.It Cm CNSAMode
+Restricts
+.Xr ssh 1
+to the algorithms and login methods of the CNSA 2.0 profile for SSH
+.Pq draft-becker-cnsa2-ssh-profile .
+The argument must be
+.Cm yes
+or
+.Cm no
+(the default).
+When enabled, the following are used whatever else the configuration files or
+the command line say:
+.Pp
+.Bl -item -compact -offset indent
+.It
+.Cm KexAlgorithms
+mlkem1024-sha384
+.It
+.Cm HostKeyAlgorithms ,
+.Cm PubkeyAcceptedAlgorithms
+and
+.Cm CASignatureAlgorithms
+ssh-mldsa-87
+.It
+.Cm Ciphers
+aes256-gcm@openssh.com
+.It
+.Cm MACs
+none listed; AES-GCM carries its own integrity check
+.It
+.Cm StrictHostKeyChecking
+yes
+.It
+.Cm UpdateHostKeys
+no
+.It
+.Cm PreferredAuthentications
+publickey,password
+.El
+.Pp
+Host-based, keyboard-interactive and GSSAPI authentication are turned off.
+A server whose host key is not already in a known hosts file is refused,
+so its
+.Dq ssh-mldsa-87
+host key has to be put there beforehand; the profile does not allow a key
+to be accepted the first time it is seen.
+Connections to servers that do not support these algorithms fail.
+An option given with
+.Fl o
+applies to that connection only: a
+.Cm ProxyJump
+hop is a separate
+.Xr ssh 1
+that reads the configuration files, so set
+.Cm CNSAMode
+there for jump hosts.
+The default,
+.Cm no ,
+leaves trissh's own defaults in place, which put the three-family key
+exchange and tripod keys first.
+This option implements the profile's settings; it is not a certification.
 .It Cm ClearAllForwardings
 Specifies that all local, remote, and dynamic port forwardings
 specified in the configuration files or on the command line be
@@ -1067,6 +1129,7 @@ The default for this option is:
 .Bd -literal -offset 3n
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
@@ -1119,6 +1182,7 @@ The default for this option is:
 .Bd -literal -offset 3n
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,
@@ -1216,7 +1280,8 @@ section and environment variables as described in the
 section.
 .It Cm IdentityFile
 Specifies a file from which the user's ECDSA, authenticator-hosted ECDSA,
-Ed25519, authenticator-hosted Ed25519, RSA or tripod authentication identity is read.
+Ed25519, authenticator-hosted Ed25519, RSA, tripod or ML-DSA-87 authentication
+identity is read.
 You can also specify a public key file to use the corresponding
 private key that is loaded in
 .Xr ssh-agent 1
@@ -1227,9 +1292,10 @@ The default is
 .Pa ~/.ssh/id_ecdsa_sk ,
 .Pa ~/.ssh/id_ed25519 ,
 .Pa ~/.ssh/id_ed25519_sk ,
-.Pa ~/.ssh/id_mldsa44_ed25519
+.Pa ~/.ssh/id_mldsa44_ed25519 ,
+.Pa ~/.ssh/id_tripod
 and
-.Pa ~/.ssh/id_tripod .
+.Pa ~/.ssh/id_mldsa87 .
 Additionally, any identities represented by the authentication agent
 will be used for authentication unless
 .Cm IdentitiesOnly
@@ -1366,6 +1432,7 @@ The default is:
 mceliece348864-mlkem768-x25519-sha512@paracoding.ai,
 mlkem768x25519-sha256,
 sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,
+mlkem1024-sha384,
 curve25519-sha256,curve25519-sha256@libssh.org,
 ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,
 diffie-hellman-group-exchange-sha256,
@@ -1380,6 +1447,14 @@ X25519, with the session key derived from all three secrets by SHA-512.
 Its client public keys total 262,336 bytes, so the client sends the Classic McEliece
 key as eight fixed-size messages of 32,640 bytes before the usual one, and the upload
 repeats on every rekey.
+.Pp
+.Dq mlkem1024-sha384
+is ML-KEM-1024 on its own, with no elliptic curve beside it.
+It is the key exchange of the CNSA 2.0 profile for SSH and the only one used when
+.Cm CNSAMode
+is enabled.
+By default it comes after the exchanges that pair a post-quantum algorithm with a
+curve and ahead of those that use a curve or Diffie-Hellman alone.
 .Pp
 The list of supported key exchange algorithms may also be obtained using
 .Qq ssh -Q kex .
@@ -1733,6 +1808,7 @@ The default for this option is:
 .Bd -literal -offset 3n
 ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai,
 ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai,
+ssh-mldsa-87-cert@paracoding.ai,ssh-mldsa-87,
 ssh-ed25519-cert-v01@openssh.com,
 ecdsa-sha2-nistp256-cert-v01@openssh.com,
 ecdsa-sha2-nistp384-cert-v01@openssh.com,

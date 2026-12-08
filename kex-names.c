@@ -42,6 +42,9 @@
 #include "misc.h"
 
 #include "ssherr.h"
+#include "sshkey.h"
+#include "cipher.h"
+#include "myproposal.h"
 
 struct kexalg {
 	char *name;
@@ -87,6 +90,10 @@ static const struct kexalg kexalgs[] = {
 	    SSH_DIGEST_SHA512, KEX_IS_PQ },
 #endif
 #endif /* HAVE_EVP_SHA256 || !WITH_OPENSSL */
+#ifdef USE_MLKEM1024
+	{ KEX_MLKEM1024_SHA384, KEX_KEM_MLKEM1024_SHA384, 0,
+	    SSH_DIGEST_SHA384, KEX_IS_PQ },
+#endif
 	{ NULL, 0, -1, -1, 0 },
 };
 
@@ -119,6 +126,23 @@ int
 kex_name_valid(const char *name)
 {
 	return kex_alg_by_name(name) != NULL;
+}
+
+/*
+ * trissh CNSAMode: returns NULL if this build has every algorithm of the
+ * CNSA 2.0 profile for SSH, or what is missing. ML-KEM-1024 and ML-DSA-87
+ * need a C99 compiler; AES-256-GCM comes from OpenSSL.
+ */
+const char *
+kex_cnsa_unavailable(void)
+{
+	if (kex_alg_by_name(CNSA_KEX) == NULL)
+		return "no " CNSA_KEX " key exchange";
+	if (sshkey_type_from_name(CNSA_PK_ALG) == KEY_UNSPEC)
+		return "no " CNSA_PK_ALG " key type";
+	if (cipher_by_name(CNSA_ENCRYPT) == NULL)
+		return "no " CNSA_ENCRYPT " cipher (needs OpenSSL)";
+	return NULL;
 }
 
 int

@@ -20,6 +20,17 @@ ssh you@server                # same programs, same commands
 There is no `trissh` command: the fork builds the usual OpenSSH programs (`ssh`, `sshd`,
 `ssh-keygen` and the rest).
 
+**CNSA 2.0 mode (optional, off by default).** One setting, `CNSAMode yes`, restricts a client
+or a server to the algorithms and login methods of the NSA's CNSA 2.0 profile for SSH:
+ML-KEM-1024 for the key exchange, ML-DSA-87 for keys, AES-256-GCM, and nothing else. It is
+one family of mathematics, not three, so it is a choice for people who have to follow that
+list, not the default. See [CNSA 2.0 mode](TRISSH.md#cnsa-20-mode).
+
+```sh
+ssh-keygen -t mldsa-87        # ~/.ssh/id_mldsa87
+ssh -o CNSAMode=yes you@server
+```
+
 ## How it works
 
 ![trissh at a glance: the key exchange uses X25519, ML-KEM-768 and Classic McEliece combined by SHA-512; authentication uses tripod keys made of ECDSA P-384, ML-DSA-87 and SLH-DSA-128f](docs/diagrams/trissh-overview.svg)

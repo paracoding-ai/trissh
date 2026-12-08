@@ -999,6 +999,8 @@ struct winsize {
 /* The ML-KEM768 and ML-DSA implementations also uses C89 features */
 # define USE_MLKEM768X25519	1
 # define USE_MLDSA		1
+/* trissh: ML-KEM-1024, same code generator and the same requirements */
+# define USE_MLKEM1024		1
 #endif
 
 #if defined(HAVE_DECL_INFINITY) && HAVE_DECL_INFINITY == 0

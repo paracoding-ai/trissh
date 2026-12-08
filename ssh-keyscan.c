@@ -68,12 +68,13 @@ int ssh_port = SSH_DEFAULT_PORT;
 #define KT_MLDSA44_ED25519 (1<<6)
 #define KT_MLDSA87_P384 (1<<7)
 #define KT_TRIPOD	(1<<8)
+#define KT_MLDSA87	(1<<9)
 
 #define KT_MIN		KT_RSA
-#define KT_MAX		KT_TRIPOD
+#define KT_MAX		KT_MLDSA87
 
 int get_cert = 0;
-int get_keytypes = KT_RSA|KT_ECDSA|KT_ED25519|KT_ECDSA_SK|KT_ED25519_SK|KT_MLDSA44_ED25519|KT_MLDSA87_P384|KT_TRIPOD;
+int get_keytypes = KT_RSA|KT_ECDSA|KT_ED25519|KT_ECDSA_SK|KT_ED25519_SK|KT_MLDSA44_ED25519|KT_MLDSA87_P384|KT_TRIPOD|KT_MLDSA87;
 
 int hash_hosts = 0;		/* Hash hostname on output */
 
@@ -286,6 +287,11 @@ keygrab_ssh2(con *c)
 		    "ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai" :
 		    "ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai";
 		break;
+	case KT_MLDSA87:
+		myproposal[PROPOSAL_SERVER_HOST_KEY_ALGS] = get_cert ?
+		    "ssh-mldsa-87-cert@paracoding.ai" :
+		    "ssh-mldsa-87";
+		break;
 	case KT_ECDSA_SK:
 		myproposal[PROPOSAL_SERVER_HOST_KEY_ALGS] = get_cert ?
 		    "sk-ecdsa-sha2-nistp256-cert-v01@openssh.com" :
@@ -319,6 +325,7 @@ keygrab_ssh2(con *c)
 	c->c_ssh->kex->kex[KEX_KEM_SNTRUP761X25519_SHA512] = kex_gen_client;
 	c->c_ssh->kex->kex[KEX_KEM_MLKEM768X25519_SHA256] = kex_gen_client;
 	c->c_ssh->kex->kex[KEX_KEM_MCELIECE_MLKEM768X25519_SHA512] = kex_gen_client;
+	c->c_ssh->kex->kex[KEX_KEM_MLKEM1024_SHA384] = kex_gen_client;
 	c->c_ssh->kex->kex[KEX_KEM_MLKEM768ECDH_SHA256] = kex_gen_client;
 	ssh_set_verify_host_key_callback(c->c_ssh, key_print_wrapper);
 	/* The key exchange itself is driven from the event loop by conkex() */
@@ -858,6 +865,9 @@ main(int argc, char **argv)
 					break;
 				case KEY_TRIPOD:
 					get_keytypes |= KT_TRIPOD;
+					break;
+				case KEY_MLDSA87:
+					get_keytypes |= KT_MLDSA87;
 					break;
 				case KEY_UNSPEC:
 				default:
