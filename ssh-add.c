@@ -90,6 +90,7 @@ static char *default_files[] = {
 	_PATH_SSH_CLIENT_ID_MLDSA87_P384,
 	_PATH_SSH_CLIENT_ID_TRIPOD,
 #endif /* WITH_OPENSSL */
+	_PATH_SSH_CLIENT_ID_MLDSA87,
 	NULL
 };
 

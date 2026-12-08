@@ -166,6 +166,7 @@ typedef enum {
 	oPubkeyAcceptedAlgorithms, oCASignatureAlgorithms, oProxyJump,
 	oSecurityKeyProvider, oKnownHostsCommand, oRequiredRSASize,
 	oEnableEscapeCommandline, oObscureKeystrokeTiming, oChannelTimeout,
+	oCNSAMode,
 	oVersionAddendum, oRefuseConnection, oWarnWeakCrypto,
 	oIgnore, oIgnoredUnknownOption, oDeprecated, oUnsupported
 } OpCodes;
@@ -315,6 +316,7 @@ static struct {
 	{ "knownhostscommand", oKnownHostsCommand },
 	{ "requiredrsasize", oRequiredRSASize },
 	{ "enableescapecommandline", oEnableEscapeCommandline },
+	{ "cnsamode", oCNSAMode },
 	{ "obscurekeystroketiming", oObscureKeystrokeTiming },
 	{ "channeltimeout", oChannelTimeout },
 	{ "versionaddendum", oVersionAddendum },
@@ -2511,6 +2513,10 @@ parse_pubkey_algos:
 			*charptr = xstrdup(arg);
 		break;
 
+	case oCNSAMode:
+		intptr = &options->cnsa_mode;
+		goto parse_flag;
+
 	case oEnableEscapeCommandline:
 		intptr = &options->enable_escape_commandline;
 		goto parse_flag;
@@ -2886,6 +2892,7 @@ initialize_options(Options * options)
 	options->required_rsa_size = -1;
 	options->warn_weak_crypto = -1;
 	options->enable_escape_commandline = -1;
+	options->cnsa_mode = -1;
 	options->obscure_keystroke_timing_interval = -1;
 	options->tag = NULL;
 	options->channel_timeouts = NULL;
@@ -2998,6 +3005,8 @@ fill_default_options(Options * options)
 		    _PATH_SSH_CLIENT_ID_MLDSA87_P384, 0);
 		add_identity_file(options, "~/",
 		    _PATH_SSH_CLIENT_ID_TRIPOD, 0);
+		add_identity_file(options, "~/",
+		    _PATH_SSH_CLIENT_ID_MLDSA87, 0);
 	}
 	if (options->escape_char == -1)
 		options->escape_char = '~';
@@ -3098,9 +3107,39 @@ fill_default_options(Options * options)
 		options->warn_weak_crypto = 1;
 	if (options->enable_escape_commandline == -1)
 		options->enable_escape_commandline = 0;
+	if (options->cnsa_mode == -1)
+		options->cnsa_mode = 0;
 	if (options->obscure_keystroke_timing_interval == -1) {
 		options->obscure_keystroke_timing_interval =
 		    SSH_KEYSTROKE_DEFAULT_INTERVAL_MS;
+	}
+
+	/*
+	 * trissh CNSAMode: only the algorithms and login methods of the
+	 * CNSA 2.0 profile for SSH, whatever else the configuration says,
+	 * and no accepting of a host key that is not already known.
+	 */
+	if (options->cnsa_mode == 1) {
+#define CNSA_FORCE(what, value) \
+	do { \
+		if (options->what != NULL && \
+		    strcmp(options->what, value) != 0) \
+			debug("CNSAMode: overriding %s", #what); \
+		free(options->what); \
+		options->what = xstrdup(value); \
+	} while (0)
+		CNSA_FORCE(ciphers, CNSA_ENCRYPT);
+		CNSA_FORCE(kex_algorithms, CNSA_KEX);
+		CNSA_FORCE(hostkeyalgorithms, CNSA_PK_ALG);
+		CNSA_FORCE(pubkey_accepted_algos, CNSA_PK_ALG);
+		CNSA_FORCE(ca_sign_algorithms, CNSA_PK_ALG);
+		CNSA_FORCE(preferred_authentications, CNSA_AUTH_METHODS);
+#undef CNSA_FORCE
+		options->strict_host_key_checking = SSH_STRICT_HOSTKEY_YES;
+		options->update_hostkeys = SSH_UPDATE_HOSTKEYS_NO;
+		options->hostbased_authentication = 0;
+		options->kbd_interactive_authentication = 0;
+		options->gss_authentication = 0;
 	}
 
 	/* Expand KEX name lists */
@@ -3131,6 +3170,11 @@ fill_default_options(Options * options)
 	ASSEMBLE(pubkey_accepted_algos, def_key, all_key);
 	ASSEMBLE(ca_sign_algorithms, def_sig, all_sig);
 #undef ASSEMBLE
+	if (options->cnsa_mode == 1) {
+		/* an empty list cannot go through ASSEMBLE: it means default */
+		free(options->macs);
+		options->macs = xstrdup(CNSA_MAC);
+	}
 
 #define CLEAR_ON_NONE(v) \
 	do { \
@@ -3880,6 +3924,7 @@ dump_client_config(Options *o, const char *host)
 	dump_cfg_fmtint(oVisualHostKey, o->visual_host_key);
 	dump_cfg_fmtint(oUpdateHostkeys, o->update_hostkeys);
 	dump_cfg_fmtint(oEnableEscapeCommandline, o->enable_escape_commandline);
+	dump_cfg_fmtint(oCNSAMode, o->cnsa_mode);
 	dump_cfg_fmtint(oWarnWeakCrypto, o->warn_weak_crypto);
 
 	/* Integer options */

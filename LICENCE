@@ -413,7 +413,8 @@ $OpenBSD: LICENCE,v 1.20 2017/04/30 23:26:16 djm Exp $
 
 9) trissh additions
 
-    ssh-tripod.c and kexmceliecemlkem768x25519.c are
+    ssh-tripod.c, kexmceliecemlkem768x25519.c, ssh-mldsa87.c, kexmlkem1024.c
+    and libcrux-mlkem1024.c are
     Copyright (c) 2026 Paracoding / Seaside Mushrooms LLC and are under the
     ISC-style license that appears at the top of each file, the same one
     OpenSSH uses for its own composite signature code.
@@ -427,3 +428,8 @@ $OpenBSD: LICENCE,v 1.20 2017/04/30 23:26:16 djm Exp $
     mceliece-cbits.c, mceliece/) is from PQClean
     (https://github.com/PQClean/PQClean) and is in the public domain.
     See mceliece/LICENSE.
+
+    The ML-KEM-1024 implementation (libcrux_mlkem1024_internal.h) is generated
+    by mlkem1024.sh from libcrux (https://github.com/cryspen/libcrux), the same
+    project and revision as OpenSSH's own libcrux_internal.h, and is under
+    the MIT license reproduced at the top of that file.

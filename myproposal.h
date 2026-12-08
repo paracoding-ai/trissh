@@ -34,9 +34,13 @@
 	"ecdh-sha2-nistp384," \
 	"ecdh-sha2-nistp521" \
 
-/* trissh: the three-family (code + lattice + curve) exchange goes first */
+/*
+ * trissh: the three-family (code + lattice + curve) exchange goes first.
+ * mlkem1024-sha384 is ML-KEM-1024 alone, the exchange CNSAMode uses.
+ */
 #define KEX_SERVER_KEX	\
 	"mceliece348864-mlkem768-x25519-sha512@paracoding.ai," \
+	"mlkem1024-sha384," \
 	KEX_SERVER_KEX_UPSTREAM
 
 #define KEX_CLIENT_DH	\
@@ -51,6 +55,8 @@
 #define	KEX_DEFAULT_PK_ALG	\
 	"ssh-tripod-p384-mldsa87-slhdsa128f-cert@paracoding.ai," \
 	"ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai," \
+	"ssh-mldsa-87-cert@paracoding.ai," \
+	"ssh-mldsa-87," \
 	"ssh-mldsa44-ed25519-cert," \
 	"ecdsa-sha2-nistp384-cert-v01@openssh.com," \
 	"ssh-ed25519-cert-v01@openssh.com," \
@@ -93,9 +99,22 @@
 
 #define KEX_CLIENT_MAC KEX_SERVER_MAC
 
+/*
+ * trissh CNSAMode: the algorithms of the CNSA 2.0 profile for SSH
+ * (draft-becker-cnsa2-ssh-profile). Nothing else is offered or accepted
+ * when the mode is on. AES-GCM carries its own integrity check, so the
+ * profile's MAC list for aes256-gcm@openssh.com is empty.
+ */
+#define CNSA_KEX		"mlkem1024-sha384"
+#define CNSA_PK_ALG		"ssh-mldsa-87"
+#define CNSA_ENCRYPT		"aes256-gcm@openssh.com"
+#define CNSA_MAC		""
+#define CNSA_AUTH_METHODS	"publickey,password"
+
 /* Not a KEX value, but here so all the algorithm defaults are together */
 #define	SSH_ALLOWED_CA_SIGALGS	\
 	"ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai," \
+	"ssh-mldsa-87," \
 	"ssh-ed25519," \
 	"ecdsa-sha2-nistp256," \
 	"ecdsa-sha2-nistp384," \

@@ -87,6 +87,10 @@ static const struct kexalg kexalgs[] = {
 	    SSH_DIGEST_SHA512, KEX_IS_PQ },
 #endif
 #endif /* HAVE_EVP_SHA256 || !WITH_OPENSSL */
+#ifdef USE_MLKEM1024
+	{ KEX_MLKEM1024_SHA384, KEX_KEM_MLKEM1024_SHA384, 0,
+	    SSH_DIGEST_SHA384, KEX_IS_PQ },
+#endif
 	{ NULL, 0, -1, -1, 0 },
 };
 

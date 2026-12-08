@@ -20,6 +20,7 @@ for i in ${SSH_KEYTYPES}; do
 		ssh-mldsa44-ed25519*)	ktypes="$ktypes mldsa44-ed25519" ;;
 		ssh-mldsa87-p384*)	ktypes="$ktypes mldsa87-p384" ;;
 		ssh-tripod-*)		ktypes="$ktypes tripod" ;;
+		ssh-mldsa-87)		ktypes="$ktypes mldsa-87" ;;
 	esac
 done
 
@@ -48,6 +49,7 @@ kname_to_ktype() {
 	mldsa44-ed25519) echo ssh-mldsa44-ed25519;;
 	mldsa87-p384)	echo ssh-mldsa87-p384;;
 	tripod)		echo ssh-tripod-p384-mldsa87-slhdsa128f@paracoding.ai;;
+	mldsa-87)	echo ssh-mldsa-87;;
 	esac
 }
 

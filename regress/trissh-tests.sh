@@ -42,8 +42,27 @@ else
     echo "SKIP: needs valgrind and its headers"
 fi
 
+echo "== CNSAMode: ssh-mldsa-87 and mlkem1024-sha384 unit tests"
+cc ${TRISSH_TEST_CFLAGS:--O1} $INC -o $W/test_cnsa regress/unittests/tripod/test_cnsa.c \
+    ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat \
+    -lssh -lopenbsd-compat -lssh -lopenbsd-compat -lcrypto -lz ${TRISSH_TEST_LDFLAGS:-} \
+    && { $W/test_cnsa > $W/test_cnsa.out; t=$?; tail -1 $W/test_cnsa.out; \
+         [ $t -eq 0 ] || { grep -E '^FAIL' $W/test_cnsa.out; false; }; } || rc=1
+
+echo "== CNSAMode: ML-KEM-1024 and ML-DSA-87 against NIST's ACVP vectors"
+cc ${TRISSH_TEST_CFLAGS:--O1} $INC -o $W/cnsa-vectors regress/misc/cnsa-vectors/cnsa-vectors.c \
+    ssh-pkcs11-client.o ssh-sk-client.o -L. -Lopenbsd-compat \
+    -lssh -lopenbsd-compat -lssh -lopenbsd-compat -lcrypto -lz ${TRISSH_TEST_LDFLAGS:-} \
+    && python3 regress/misc/cnsa-vectors/check.py $W/cnsa-vectors \
+        regress/misc/cnsa-vectors/acvp-mlkem1024-mldsa87.json || rc=1
+
 echo "== end to end (real sshd and ssh)"
 regress/trissh-e2e.sh "$P" "$PORT" || rc=1
+
+echo "== CNSAMode end to end, with hostile peers on both sides"
+sh regress/trissh-cnsa.sh "$P" "$((PORT + 10))" > $W/cnsa.out 2>&1; t=$?
+tail -1 $W/cnsa.out
+[ $t -eq 0 ] || { grep -E '^(FAIL|MISMATCH)' $W/cnsa.out; rc=1; }
 
 echo "== hostile client against the three-family key exchange"
 K=$P/bin/ssh-keygen

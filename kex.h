@@ -70,6 +70,8 @@
 #define KEX_TRISSH_PART_LEN		(KEX_TRISSH_MCELIECE_PKLEN / KEX_TRISSH_NPARTS)
 #define KEX_TRISSH_SMALL_LEN		(1184 + 32) /* ML-KEM-768 pk + X25519 */
 #define	KEX_MLKEM768NISTP256_SHA256	"mlkem768nistp256-sha256"
+/* trissh: ML-KEM-1024 alone (draft-harrison-sshm-mlkem), for CNSAMode */
+#define	KEX_MLKEM1024_SHA384		"mlkem1024-sha384"
 
 #define COMP_NONE	0
 #define COMP_DELAYED	2
@@ -110,6 +112,7 @@ enum kex_exchange {
 	KEX_KEM_MLKEM768X25519_SHA256,
 	KEX_KEM_MLKEM768ECDH_SHA256,
 	KEX_KEM_MCELIECE_MLKEM768X25519_SHA512,
+	KEX_KEM_MLKEM1024_SHA384,
 	KEX_MAX
 };
 
@@ -199,6 +202,7 @@ struct kex {
 	u_char sntrup761_client_key[crypto_kem_sntrup761_SECRETKEYBYTES]; /* KEM */
 	u_char mlkem768_client_key[crypto_kem_mlkem768_SECRETKEYBYTES]; /* KEM */
 	u_char mceliece_client_key[KEX_TRISSH_MCELIECE_SKLEN]; /* trissh KEM */
+	u_char mlkem1024_client_key[crypto_kem_mlkem1024_SECRETKEYBYTES]; /* KEM */
 	struct sshbuf *client_pub;
 	struct sshbuf *trissh_parts;	/* server: McEliece pk pieces so far */
 };
@@ -276,6 +280,12 @@ int	 kex_kem_mlkem768x25519_keypair(struct kex *);
 int	 kex_kem_mlkem768x25519_enc(struct kex *, const struct sshbuf *,
     struct sshbuf **, struct sshbuf **);
 int	 kex_kem_mlkem768x25519_dec(struct kex *, const struct sshbuf *,
+    struct sshbuf **);
+
+int	 kex_kem_mlkem1024_keypair(struct kex *);
+int	 kex_kem_mlkem1024_enc(struct kex *, const struct sshbuf *,
+    struct sshbuf **, struct sshbuf **);
+int	 kex_kem_mlkem1024_dec(struct kex *, const struct sshbuf *,
     struct sshbuf **);
 
 int	 kex_kem_mceliece_mlkem768x25519_keypair(struct kex *);

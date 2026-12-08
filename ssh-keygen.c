@@ -281,6 +281,10 @@ ask_filename(struct passwd *pw, const char *prompt)
 		case KEY_TRIPOD_CERT:
 			name = _PATH_SSH_CLIENT_ID_TRIPOD;
 			break;
+		case KEY_MLDSA87:
+		case KEY_MLDSA87_CERT:
+			name = _PATH_SSH_CLIENT_ID_MLDSA87;
+			break;
 		default:
 			fatal("bad key type");
 		}
@@ -1064,6 +1068,7 @@ do_gen_all_hostkeys(struct passwd *pw)
 		     _PATH_HOST_MLDSA87_P384_KEY_FILE },
 		{ "tripod", "TRIPOD", _PATH_HOST_TRIPOD_KEY_FILE },
 # endif /* WITH_OPENSSL */
+		{ "mldsa-87", "MLDSA-87", _PATH_HOST_MLDSA87_KEY_FILE },
 #endif
 		{ NULL, NULL, NULL }
 	};
@@ -3458,7 +3463,7 @@ usage(void)
 	    "usage: ssh-keygen [-q] [-a rounds] [-b bits] [-C comment] [-f output_keyfile]\n"
 	    "                  [-m format] [-N new_passphrase] [-O option]\n"
 	    "                  [-t ecdsa|ecdsa-sk|ed25519|ed25519-sk|mldsa44-ed25519|\n"
-	    "                      mldsa87-p384|rsa|tripod] [-w provider] [-Z cipher]\n"
+	    "                      mldsa-87|mldsa87-p384|rsa|tripod] [-w provider] [-Z cipher]\n"
 	    "       ssh-keygen -p [-a rounds] [-f keyfile] [-m format] [-N new_passphrase]\n"
 	    "                   [-P old_passphrase] [-Z cipher]\n"
 #ifdef WITH_OPENSSL

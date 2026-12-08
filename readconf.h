@@ -181,6 +181,7 @@ typedef struct {
 
 	int	required_rsa_size;	/* minimum size of RSA keys */
 	int	enable_escape_commandline;	/* ~C commandline */
+	int	cnsa_mode;	/* trissh: CNSA 2.0 profile only */
 	int	obscure_keystroke_timing_interval;
 	int	warn_weak_crypto;
 

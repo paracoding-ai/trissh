@@ -252,6 +252,7 @@ list_hostkey_types(void)
 		case KEY_MLDSA44_ED25519:
 		case KEY_MLDSA87_P384:
 		case KEY_TRIPOD:
+		case KEY_MLDSA87:
 		case KEY_ECDSA_SK:
 		case KEY_ED25519_SK:
 			append_hostkey_type(b, sshkey_ssh_name(key));
@@ -274,6 +275,7 @@ list_hostkey_types(void)
 		case KEY_MLDSA44_ED25519_CERT:
 		case KEY_MLDSA87_P384_CERT:
 		case KEY_TRIPOD_CERT:
+		case KEY_MLDSA87_CERT:
 		case KEY_ECDSA_SK_CERT:
 		case KEY_ED25519_SK_CERT:
 			append_hostkey_type(b, sshkey_ssh_name(key));
@@ -301,6 +303,7 @@ get_hostkey_public_by_type(int type, int nid, struct ssh *ssh)
 		case KEY_MLDSA44_ED25519_CERT:
 		case KEY_MLDSA87_P384_CERT:
 		case KEY_TRIPOD_CERT:
+		case KEY_MLDSA87_CERT:
 		case KEY_ECDSA_SK_CERT:
 		case KEY_ED25519_SK_CERT:
 			key = host_certificates[i];
@@ -823,6 +826,7 @@ do_ssh2_kex(struct ssh *ssh)
 	kex->kex[KEX_KEM_SNTRUP761X25519_SHA512] = kex_gen_server;
 	kex->kex[KEX_KEM_MLKEM768X25519_SHA256] = kex_gen_server;
 	kex->kex[KEX_KEM_MCELIECE_MLKEM768X25519_SHA512] = kex_gen_server;
+	kex->kex[KEX_KEM_MLKEM1024_SHA384] = kex_gen_server;
 	kex->load_host_public_key=&get_hostkey_public_by_type;
 	kex->load_host_private_key=&get_hostkey_private_by_type;
 	kex->host_key_index=&get_hostkey_index;

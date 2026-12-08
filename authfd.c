@@ -614,6 +614,8 @@ ssh_add_identity_constrained(int sock, struct sshkey *key,
 	case KEY_MLDSA87_P384_CERT:
 	case KEY_TRIPOD:
 	case KEY_TRIPOD_CERT:
+	case KEY_MLDSA87:
+	case KEY_MLDSA87_CERT:
 	case KEY_ED25519_SK:
 	case KEY_ED25519_SK_CERT:
 		type = constrained ?

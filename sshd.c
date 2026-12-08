@@ -1736,6 +1736,7 @@ main(int ac, char **av)
 		case KEY_MLDSA44_ED25519:
 		case KEY_MLDSA87_P384:
 		case KEY_TRIPOD:
+		case KEY_MLDSA87:
 		case KEY_ECDSA_SK:
 		case KEY_ED25519_SK:
 			if (have_agent || key != NULL)
@@ -1753,6 +1754,19 @@ main(int ac, char **av)
 	if (!sensitive_data.have_ssh2_key) {
 		logit("sshd: no hostkeys available -- exiting.");
 		exit(1);
+	}
+	if (options.cnsa_mode == 1) {
+		/* trissh: the CNSA 2.0 profile allows one host key type */
+		for (i = 0; i < options.num_host_key_files; i++) {
+			if (sensitive_data.host_pubkeys[i] != NULL &&
+			    sensitive_data.host_pubkeys[i]->type == KEY_MLDSA87)
+				break;
+		}
+		if (i >= options.num_host_key_files) {
+			logit("sshd: CNSAMode needs an ssh-mldsa-87 host key "
+			    "(ssh-keygen -t mldsa-87) -- exiting.");
+			exit(1);
+		}
 	}
 
 	/*

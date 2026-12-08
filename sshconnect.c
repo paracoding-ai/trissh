@@ -1819,6 +1819,7 @@ show_other_keys(struct hostkeys *hostkeys, struct sshkey *key)
 		KEY_MLDSA44_ED25519,
 		KEY_MLDSA87_P384,
 		KEY_TRIPOD,
+		KEY_MLDSA87,
 		-1
 	};
 	int i, ret = 0;
