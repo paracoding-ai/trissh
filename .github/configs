@@ -150,6 +150,14 @@ case "$config" in
 	TCMALLOC_STACKTRACE_METHOD=generic_fp
 	TEST_SSH_SSHD_ENV="TCMALLOC_STACKTRACE_METHOD=generic_fp"
 	export TCMALLOC_STACKTRACE_METHOD TEST_SSH_SSHD_ENV
+	# trissh: sshd starts sessions with a clean environment, so an ssh
+	# run inside a session (agent.sh's forwarding check) lost the setting
+	# and its tcmalloc unwinder pipe was clobbered as described above.
+	# Pass the setting into sessions too. (SetEnv would also work but
+	# breaks envpass.sh, which tests SetEnv itself.)
+	TEST_SSH_SSHD_CONFOPTS="AcceptEnv TCMALLOC_STACKTRACE_METHOD"
+	TEST_SSH_SSH_CONFOPTS="SendEnv TCMALLOC_STACKTRACE_METHOD"
+	export TEST_SSH_SSHD_CONFOPTS TEST_SSH_SSH_CONFOPTS
 
 	SKIP_LTESTS="agent-restrict"
 	;;
