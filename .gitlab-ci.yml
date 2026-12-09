@@ -106,10 +106,12 @@ publish:github:
   script:
     - .gitlab/publish-github.sh "$CI_COMMIT_BRANCH" "$CI_COMMIT_SHA"
 
-# A release is a GitLab tag X.YpZ-tA.B (OpenSSH X.YpZ, trissh A.B), e.g. 10.6p2-t1.0, on a
+# A release is a GitLab tag X.YpZ-tA.B[.C] (OpenSSH X.YpZ, trissh A.B[.C]), e.g. 10.6p2-t2.0, on a
 # commit that is already on GitHub master. The tag pipeline re-runs every test above on the tagged commit;
 # then, manually, this pushes the tag to GitHub and creates the GitHub release from
 # releases/<tag>.md. It never moves an existing tag or replaces an existing release.
+# The trissh number changes only when trissh changes (C fixes, B features, A defaults or
+# compatibility); a move to a new OpenSSH base alone keeps it (10.7p1-t2.0). See README.md.
 publish:release:
   stage: publish
   tags: [vmcp]

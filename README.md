@@ -133,9 +133,19 @@ below, the Lean proofs, and model-versus-server fuzzing. Any failure stops it.
   Our deployment now keeps Ubuntu's sshd from starting while trissh is selected.
 
 **Read [TRISSH.md](TRISSH.md)** for the constructions, wire formats, costs, full test
-results and caveats. **trissh 1.0** (tag `10.6p2-t1.0`, built on OpenSSH 10.6p2) is the first
-release: [release notes](releases/10.6p2-t1.0.md). The review behind it is our own, not an
-independent audit. Everything below this section is upstream OpenSSH's own README.
+results and caveats. **trissh 2.0** (tag `10.6p2-t2.0`, built on OpenSSH 10.6p2) is the current
+release: [release notes](releases/10.6p2-t2.0.md); earlier ones are in [releases/](releases/).
+The review behind it is our own, not an independent audit.
+
+**Version numbers.** A release tag is the OpenSSH release it is built on, then `-t` and the
+trissh version: `10.6p2-t2.0` is trissh 2.0 on OpenSSH 10.6p2, and `ssh -V` prints
+`OpenSSH_10.6p2-t2.0`. The trissh number changes only when trissh itself changes: the last
+part for fixes (`2.0.1`), the middle for new features or options (`2.1`), the first when
+defaults or compatibility change (`3.0`). Moving to a new OpenSSH release with nothing changed
+in trissh keeps the trissh number (`10.7p1-t2.0`); it is a new build with its own release
+notes and the full test run. Only the newest OpenSSH base is maintained.
+
+Everything below this section is upstream OpenSSH's own README.
 
 **Reporting trissh issues:** [open an issue here](../../issues). For security
 problems in trissh's additions, use this repository's
