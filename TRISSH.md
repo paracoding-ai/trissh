@@ -304,7 +304,7 @@ always handles them. Use the switch when nothing else may be negotiated.
 - *Input checks (FIPS 203 section 7).* The server refuses a client key of the wrong length or
   one that fails the modulus check. The client refuses a ciphertext of the wrong length. A
   ciphertext that was tampered with gives a different shared secret, not an error, as ML-KEM
-  specifies. Since 1.1.1, either side that refuses sends SSH_MSG_DISCONNECT with reason
+  specifies. Since 2.0, either side that refuses sends SSH_MSG_DISCONNECT with reason
   KEY_EXCHANGE_FAILED first, as draft-becker-cnsa2-ssh-profile-08 requires; other key
   exchanges still just close the connection, as upstream does.
 - *The shared secret* is the 32-byte ML-KEM secret encoded as an SSH string, as
