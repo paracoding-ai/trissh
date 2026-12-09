@@ -27,7 +27,7 @@ build:test:
     - python3 regress/misc/trissh-vectors/crosscheck.py regress/misc/trissh-vectors/vectors.json
     - python3 regress/misc/mceliece-py/check.py /tmp/trissh-vectors-$CI_JOB_ID.json
     - make t-exec LTESTS="kextype rekey keytype keyscan"
-    - STOCK_SSH=/usr/bin/ssh regress/trissh-tests.sh "$CI_PROJECT_DIR/_stage$PREFIX" "$((20000 + CI_JOB_ID % 10000))"
+    - STOCK_SSH=/usr/bin/ssh regress/trissh-tests.sh "$CI_PROJECT_DIR/_stage$PREFIX" "$(regress/free-port.sh $((20000 + CI_JOB_ID % 10000)))"
     - tar -C _stage -czf "trissh-$CI_COMMIT_SHA.tar.gz" opt/trissh
     - ls -la "trissh-$CI_COMMIT_SHA.tar.gz"
   artifacts:
@@ -78,7 +78,7 @@ test:upstream:
     - autoreconf
     - ./configure --with-pam --with-xauth=/usr/bin/xauth
     - make -j"$(nproc)"
-    - make tests TEST_SSH_PORT="$((30000 + CI_JOB_ID % 10000))"
+    - make tests TEST_SSH_PORT="$(regress/free-port.sh $((30000 + CI_JOB_ID % 10000)) 5)"
   after_script:
     - sh -c 'for i in regress/failed*.log; do [ -f "$i" ] && { echo "==== $i"; tail -60 "$i"; }; done; true'
 
