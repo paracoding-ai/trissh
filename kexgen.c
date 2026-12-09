@@ -44,6 +44,26 @@
 static int input_kex_gen_init(int, uint32_t, struct ssh *);
 static int input_kex_gen_reply(int type, uint32_t seq, struct ssh *ssh);
 
+/*
+ * The CNSA 2.0 profile for SSH (draft-becker-cnsa2-ssh-profile-08, A.1.2)
+ * requires both sides to abort a failed ML-KEM-1024 length or FIPS 203
+ * key check with SSH_MSG_DISCONNECT, reason KEY_EXCHANGE_FAILED. Elsewhere
+ * a key exchange failure just closes the connection, as upstream does.
+ */
+static void
+kex_mlkem1024_abort(struct ssh *ssh, const char *what)
+{
+	int r;
+
+	if ((r = sshpkt_start(ssh, SSH2_MSG_DISCONNECT)) != 0 ||
+	    (r = sshpkt_put_u32(ssh, SSH2_DISCONNECT_KEY_EXCHANGE_FAILED)) != 0 ||
+	    (r = sshpkt_put_cstring(ssh, what)) != 0 ||
+	    (r = sshpkt_put_cstring(ssh, "")) != 0 ||
+	    (r = sshpkt_send(ssh)) != 0 ||
+	    (r = ssh_packet_write_wait(ssh)) != 0)
+		debug_fr(r, "could not send disconnect");
+}
+
 static int
 kex_gen_hash(
     int hash_alg,
@@ -258,6 +278,8 @@ input_kex_gen_reply(int type, uint32_t seq, struct ssh *ssh)
 		break;
 	case KEX_KEM_MLKEM1024_SHA384:
 		r = kex_kem_mlkem1024_dec(kex, server_blob, &shared_secret);
+		if (r != 0 && r != SSH_ERR_ALLOC_FAIL)
+			kex_mlkem1024_abort(ssh, "ML-KEM-1024 ciphertext rejected");
 		break;
 	default:
 		r = SSH_ERR_INVALID_ARGUMENT;
@@ -490,6 +512,9 @@ input_kex_gen_init(int type, uint32_t seq, struct ssh *ssh)
 	case KEX_KEM_MLKEM1024_SHA384:
 		r = kex_kem_mlkem1024_enc(kex, client_pubkey,
 		    &server_pubkey, &shared_secret);
+		if (r == SSH_ERR_SIGNATURE_INVALID)
+			kex_mlkem1024_abort(ssh,
+			    "ML-KEM-1024 encapsulation key rejected");
 		break;
 	default:
 		r = SSH_ERR_INVALID_ARGUMENT;

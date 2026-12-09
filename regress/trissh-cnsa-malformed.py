@@ -30,6 +30,17 @@ CIPHER = b"aes256-gcm@openssh.com"
 PKLEN = 1568
 CTLEN = 1568
 MSG_DISCONNECT, MSG_KEXINIT, MSG_INIT, MSG_REPLY = 1, 20, 30, 31
+KEX_FAILED = 3  # SSH_DISCONNECT_KEY_EXCHANGE_FAILED
+
+
+def keycheck(name):
+    """Cases where a well-formed SSH_MSG_KEX_KEM_INIT or REPLY carries a
+    key or ciphertext that fails the length or FIPS 203 checks: the profile
+    requires a disconnect with KEY_EXCHANGE_FAILED for these."""
+    return (name.startswith(("client key one byte", "client key empty",
+                             "client key fails", "client key all ones",
+                             "client key of random", "ML-KEM-768 sized",
+                             "hybrid sized", "NIST invalid", "ciphertext")))
 
 
 def sshstr(b):
@@ -84,8 +95,12 @@ def outcome(s, wait=3.0):
     try:
         while True:
             p = recv_packet(s)
+            if p[0] == MSG_DISCONNECT:
+                # reason code, so callers can check KEY_EXCHANGE_FAILED (3)
+                seen.append((MSG_DISCONNECT, struct.unpack(">I", p[1:5])[0]))
+                break
             seen.append(p[0])
-            if p[0] in (MSG_DISCONNECT, MSG_REPLY):
+            if p[0] == MSG_REPLY:
                 break
     except (EOFError, ConnectionResetError, BrokenPipeError):
         seen.append("closed")
@@ -178,6 +193,11 @@ def against_server(host, port, vectors):
         if (MSG_REPLY in seen) != complete:
             print("FAIL %s: server sent %r" % (name, seen))
             failed += 1
+        elif keycheck(name) and (MSG_DISCONNECT, KEX_FAILED) not in seen:
+            # draft-becker-cnsa2-ssh-profile-08 A.1.2
+            print("FAIL %s: no disconnect with KEY_EXCHANGE_FAILED (%r)" % (
+                name, seen))
+            failed += 1
         else:
             print("ok   %-58s -> %s" % (
                 name, "completed" if complete else "refused"))
@@ -209,7 +229,10 @@ def fake_server(lsock, hostkey_blob, reply_ct, results, kexinit_over):
                              sshstr(reply_ct) + sshstr(sig)))
             try:
                 while True:
-                    recv_packet(s)
+                    q = recv_packet(s)
+                    if q[0] == MSG_DISCONNECT:
+                        results["disconnect"] = struct.unpack(">I", q[1:5])[0]
+                        break
             except Exception:  # noqa: BLE001
                 pass
         s.close()
@@ -264,6 +287,11 @@ def against_client(ssh, port, known_hosts, hostkey_pub):
         elif got_init != expect_init:
             print("FAIL %s: client %s its key (%r)" % (
                 name, "sent" if got_init else "did not send", results))
+            failed += 1
+        elif keycheck(name) and results.get("disconnect") != KEX_FAILED:
+            # draft-becker-cnsa2-ssh-profile-08 A.1.2
+            print("FAIL %s: no disconnect with KEY_EXCHANGE_FAILED (%r)" % (
+                name, results))
             failed += 1
         elif got_init and results.get("init_len") != PKLEN:
             print("FAIL %s: client key was %r bytes" % (

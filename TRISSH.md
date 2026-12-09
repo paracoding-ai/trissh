@@ -242,7 +242,7 @@ a well-formed key and the server has nothing to validate before encapsulating.
 
 trissh's defaults already prefer the algorithms of the
 [CNSA 2.0 profile for SSH](https://datatracker.ietf.org/doc/draft-becker-cnsa2-ssh-profile/)
-(draft-becker-cnsa2-ssh-profile-07, written by NSA authors) and fall back when the other
+(draft-becker-cnsa2-ssh-profile-08, written by NSA authors) and fall back when the other
 side does not have them. `CNSAMode yes` in `ssh_config` or `sshd_config` is the strict
 form: that side uses the profile's algorithms and settings and nothing else. The switch is
 off by default, because strict mode cannot talk to anything that is not CNSA 2.0.
@@ -265,7 +265,7 @@ line, and `Match` blocks:
 | | CNSAMode value | Where it is defined |
 |---|---|---|
 | Key exchange | `mlkem1024-sha384`: ML-KEM-1024 alone, SHA-384 exchange hash | draft-harrison-sshm-mlkem-03, FIPS 203 |
-| Host keys, user keys, CA signatures | `ssh-mldsa-87`: ML-DSA-87 alone | draft-sfluhrer-ssh-mldsa-07, FIPS 204 |
+| Host keys, user keys, CA signatures | `ssh-mldsa-87`: ML-DSA-87 alone | draft-sfluhrer-ssh-mldsa-08, FIPS 204 |
 | Cipher | `aes256-gcm@openssh.com` | OpenSSH `PROTOCOL` |
 | MAC list | empty (AES-GCM carries its own integrity check) | the profile, section 5.4 |
 | Login methods | public key or password; host-based, keyboard-interactive, GSSAPI and empty passwords are off | the profile, section 6 |
@@ -304,12 +304,14 @@ always handles them. Use the switch when nothing else may be negotiated.
 - *Input checks (FIPS 203 section 7).* The server refuses a client key of the wrong length or
   one that fails the modulus check. The client refuses a ciphertext of the wrong length. A
   ciphertext that was tampered with gives a different shared secret, not an error, as ML-KEM
-  specifies.
+  specifies. Since 1.1.1, either side that refuses sends SSH_MSG_DISCONNECT with reason
+  KEY_EXCHANGE_FAILED first, as draft-becker-cnsa2-ssh-profile-08 requires; other key
+  exchanges still just close the connection, as upstream does.
 - *The shared secret* is the 32-byte ML-KEM secret encoded as an SSH string, as
-  draft-harrison-sshm-mlkem-03 says and the Open Quantum Safe fork does. The profile's
-  appendix says "mpint" in one sentence and "string" in the hash definition next to it; we
-  followed the definition and the referenced draft, and logins between trissh and the
-  Open Quantum Safe fork work in both directions with it.
+  draft-harrison-sshm-mlkem-03 says and the Open Quantum Safe fork does. Version -07 of the
+  profile said "mpint" in one sentence and "string" in the hash definition next to it; -08
+  says "string" in both places, which is what trissh has always done. Logins between trissh
+  and the Open Quantum Safe fork work in both directions with it.
 - *ML-DSA-87 signatures* are pure ML-DSA with an empty context string, randomized, and the
   finished signature is verified before it is released, as tripod's are. The private key is
   stored as its 32-byte seed, and a key file whose public key does not match its seed is
